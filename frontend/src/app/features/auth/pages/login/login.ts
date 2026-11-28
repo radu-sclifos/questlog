@@ -52,6 +52,10 @@ export class Login {
       },
       error: (error: unknown) => {
         const status = error instanceof HttpErrorResponse ? error.status : 0;
+        if (status === 429) {
+          // The interceptor already shows the wait time
+          return;
+        }
         this.errorMessage.set(status === 401
           ? 'Incorrect username or password, or your account is disabled.'
           : status === 403

@@ -49,6 +49,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   and user suggestions require an enabled account. A protected request from a
   disabled account invalidates its session and returns 401 once CSRF checks pass.
   `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
+- Library search, public profiles, avatars, and CSRF token issuance have separate
+  per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include

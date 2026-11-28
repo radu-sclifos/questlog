@@ -3,6 +3,7 @@ package com.radusclifos.questlog.config;
 import com.radusclifos.questlog.user.User;
 import com.radusclifos.questlog.user.repository.UserRepository;
 import jakarta.servlet.DispatcherType;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,9 +20,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
+@EnableConfigurationProperties(PublicReadRateLimitProperties.class)
 public class SecurityConfig {
 
     @Bean
@@ -38,13 +41,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users,
+                                            PublicReadRateLimitProperties rateLimits) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         var publicEntrySearch = paths.matcher(HttpMethod.POST, "/entries/search");
         var logout = paths.matcher(HttpMethod.POST, "/auth/logout");
         var trustResolver = new AuthenticationTrustResolverImpl();
 
-        http.authorizeHttpRequests(a -> a
+        http.addFilterBefore(new PublicReadRateLimitFilter(rateLimits, publicEntrySearch, System::nanoTime), CsrfFilter.class)
+                .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/csrf", "/users/*/profile", "/users/*/avatar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
@@ -60,7 +65,7 @@ public class SecurityConfig {
                                     try {
                                         session.invalidate();
                                     } catch (IllegalStateException ignored) {
-                                        // A concurrent request already invalidated the session.
+                                        // A concurrent request already invalidated the session
                                     }
                                 }
                                 throw new DisabledException("Account is unavailable");

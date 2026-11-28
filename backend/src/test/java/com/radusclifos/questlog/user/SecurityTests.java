@@ -26,6 +26,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.support.TestPropertySourceUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
@@ -33,11 +34,13 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +106,9 @@ class SecurityTests {
     void setup() {
         context = new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
+        TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context,
+                "questlog.public-read-rate-limit.profile-requests=1",
+                "questlog.public-read-rate-limit.csrf-requests=1");
         context.register(Config.class);
         context.refresh();
         users = context.getBean(UserRepository.class);
@@ -125,6 +131,28 @@ class SecurityTests {
         mvc.perform(get("/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/users/alice/entries")).andExpect(status().isUnauthorized());
         mvc.perform(get("/entries")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void publicProfileQuotaIsSharedAcrossUsernamesAndStopsBeforeTheController() throws Exception {
+        var profiles = context.getBean(ProfileService.class);
+        when(profiles.profile(anyString())).thenReturn(new PublicProfileDto());
+
+        mvc.perform(get("/api/users/alice/profile").contextPath("/api")).andExpect(status().isOk());
+        mvc.perform(get("/api/users/bob/profile").contextPath("/api"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", matchesPattern("[1-9]|[1-5][0-9]|60")))
+                .andExpect(header().string("Cache-Control", "no-store"));
+        verify(profiles, never()).profile("bob");
+
+        mvc.perform(get("/api/users/bob/profile").contextPath("/api").with(request -> {
+            request.setRemoteAddr("192.0.2.2");
+            return request;
+        })).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/csrf").contextPath("/api")).andExpect(status().isOk());
+        var throttled = mvc.perform(get("/api/auth/csrf").contextPath("/api"))
+                .andExpect(status().isTooManyRequests()).andReturn();
+        Assertions.assertNull(throttled.getRequest().getSession(false));
     }
 
     @Test

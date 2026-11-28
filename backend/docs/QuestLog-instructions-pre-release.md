@@ -23,6 +23,16 @@ In `SecurityConfig.java`, the current `securityMatcher` leaves games and compani
 
 **Public reads.** Enforce per-client limits in the backend before running library, profile, or avatar queries. Profile requests calculate statistics, and avatar requests also query the database to check the ETag. Count requests by operation type regardless of the username being viewed. Give `GET /api/auth/csrf` a separate quota that accommodates login and editor requests, since issuing a token can create a session. Use configurable thresholds and counters that expire and have a bounded storage size. Return `429` with `Retry-After` and show a message in Angular asking the user to wait.
 
+Configure the limiter under `questlog.public-read-rate-limit`. The default window
+is 60 seconds (`window-seconds`). Per-client limits are 30 `library-requests`, 20
+`profile-requests`, 60 `avatar-requests`, and 30 `csrf-requests`. User search
+can display multiple avatars at once, and login, logout, and writes request
+a fresh CSRF token.
+`max-clients-per-operation` defaults to 10000. At capacity, new clients receive
+`429` for that operation until the oldest window expires. Requests from already
+tracked clients retain their own quotas. Angular displays a warning for API
+requests made with HttpClient. Avatar images use the existing initials fallback.
+
 **Client IP.** In local development, use the connection's IP address. In production, accept `CF-Connecting-IP` only along the trusted path from `cloudflared` through the reverse proxy to Spring. Ignore headers supplied by direct clients. [Cloudflare · Visitor IP](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip)
 
 **Queries.** The JPA builder already limits pages to 1–100 results, the total number of filters to 20, and sort criteria to 5. Define the fields, operators, and sort criteria allowed in public search. Validate client criteria before `EntryService` adds the internal `user.id` constraint for the requested username. Preserve the criteria used by the UI and those already covered by tests, including notes, playtime, and ownership. The authenticated *Your journey* section uses the same endpoint with `game.id` and `pageSize = 1`. Update the validation message to reflect the actual minimum of 1.
