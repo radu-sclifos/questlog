@@ -45,7 +45,13 @@ Keep `server.forward-headers-strategy=none` so the limiter checks the socket
 peer. A missing, duplicate, or invalid Cloudflare header uses the peer's quota.
 Once the tunnel is running, confirm independent quotas from two external networks.
 
-**Queries.** The JPA builder already limits pages to 1–100 results, the total number of filters to 20, and sort criteria to 5. Define the fields, operators, and sort criteria allowed in public search. Validate client criteria before `EntryService` adds the internal `user.id` constraint for the requested username. Preserve the criteria used by the UI and those already covered by tests, including notes, playtime, and ownership. The authenticated *Your journey* section uses the same endpoint with `game.id` and `pageSize = 1`. Update the validation message to reflect the actual minimum of 1.
+**Queries.** The JPA builder limits pages to 1–100 results, the total number of
+filters to 20, and sort criteria to 5. Public library search accepts filters on
+`game.name`, `game.id`, `status`, `score`, `notes`, `playtime`, and `ownership`,
+and sorts on `status`, `game.name`, `score`, and `playtime`. The shared builder
+validates operators and values. `EntryService` checks the allowed fields before
+looking up the username and adding the internal `user.id` filter. The
+authenticated *Your journey* section uses `game.id` with `pageSize = 1`.
 
 **Login.** At deployment, dedicate the single Cloudflare Free rate-limiting rule to the exact path `/api/auth/login`. The plan counts all requests to that path per IP, including successful requests, with a 10-second window and a 10-second block. Check the options available at deployment and tune the threshold. Per-account throttling in Spring is an optional additional safeguard against repeated failures from different networks. [Cloudflare · Limits by plan](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)
 
