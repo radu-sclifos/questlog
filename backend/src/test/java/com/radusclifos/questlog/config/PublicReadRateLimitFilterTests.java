@@ -19,7 +19,7 @@ class PublicReadRateLimitFilterTests {
 
     private final AtomicLong time = new AtomicLong();
     private final PublicReadRateLimitFilter filter = new PublicReadRateLimitFilter(
-            new PublicReadRateLimitProperties(10, 1, 1, 1, 1, 1),
+            new PublicReadRateLimitProperties(10, 1, 1, 1, 1, 1, null),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/entries/search"), time::get);
 
     @Test

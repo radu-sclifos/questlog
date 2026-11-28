@@ -21,9 +21,11 @@ import java.util.function.LongSupplier;
 final class PublicReadRateLimitFilter extends OncePerRequestFilter {
 
     private final List<Quota> quotas;
+    private final ClientIpResolver clientIpResolver;
 
     PublicReadRateLimitFilter(PublicReadRateLimitProperties properties, RequestMatcher librarySearch,
                               LongSupplier nanoTime) {
+        clientIpResolver = new ClientIpResolver(properties.trustedProxyAddress());
         quotas = List.of(
                 new Quota(librarySearch, properties.libraryRequests(), properties, nanoTime),
                 new Quota(read("/users/*/profile"), properties.profileRequests(), properties, nanoTime),
@@ -37,7 +39,7 @@ final class PublicReadRateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         for (var quota : quotas) {
             if (quota.matcher.matches(request)) {
-                long waitNanos = quota.acquire(request.getRemoteAddr());
+                long waitNanos = quota.acquire(clientIpResolver.resolve(request));
                 if (waitNanos > 0) {
                     long seconds = TimeUnit.NANOSECONDS.toSeconds(waitNanos - 1) + 1;
                     response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(seconds));

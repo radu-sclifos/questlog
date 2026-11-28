@@ -1,4 +1,6 @@
 server:
+  # The rate limiter identifies the trusted proxy using the actual socket peer.
+  forward-headers-strategy: none
   servlet:
     context-path: /api
 
@@ -25,6 +27,8 @@ spring:
     open-in-view: false
 
 questlog:
+  public-read-rate-limit:
+    trusted-proxy-address: ${QUESTLOG_TRUSTED_PROXY_ADDRESS:}
   catalog-import:
     on-startup: ${CATALOG_IMPORT_ON_STARTUP:false}
     scheduled: ${CATALOG_IMPORT_SCHEDULED:false}

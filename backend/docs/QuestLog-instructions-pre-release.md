@@ -35,6 +35,16 @@ requests made with HttpClient. Avatar images use the existing initials fallback.
 
 **Client IP.** In local development, use the connection's IP address. In production, accept `CF-Connecting-IP` only along the trusted path from `cloudflared` through the reverse proxy to Spring. Ignore headers supplied by direct clients. [Cloudflare · Visitor IP](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip)
 
+Leave `QUESTLOG_TRUSTED_PROXY_ADDRESS` unset in local development. At deployment,
+set it to the exact IPv4 or IPv6 address Spring sees for the immediate reverse
+proxy connection (`questlog.public-read-rate-limit.trusted-proxy-address`).
+Configure the reverse proxy's API listener to accept traffic only from
+`cloudflared` and pass through its `CF-Connecting-IP` value. Restrict
+access to Spring so other clients cannot connect from the trusted proxy address.
+Keep `server.forward-headers-strategy=none` so the limiter checks the socket
+peer. A missing, duplicate, or invalid Cloudflare header uses the peer's quota.
+Once the tunnel is running, confirm independent quotas from two external networks.
+
 **Queries.** The JPA builder already limits pages to 1–100 results, the total number of filters to 20, and sort criteria to 5. Define the fields, operators, and sort criteria allowed in public search. Validate client criteria before `EntryService` adds the internal `user.id` constraint for the requested username. Preserve the criteria used by the UI and those already covered by tests, including notes, playtime, and ownership. The authenticated *Your journey* section uses the same endpoint with `game.id` and `pageSize = 1`. Update the validation message to reflect the actual minimum of 1.
 
 **Login.** At deployment, dedicate the single Cloudflare Free rate-limiting rule to the exact path `/api/auth/login`. The plan counts all requests to that path per IP, including successful requests, with a 10-second window and a 10-second block. Check the options available at deployment and tune the threshold. Per-account throttling in Spring is an optional additional safeguard against repeated failures from different networks. [Cloudflare · Limits by plan](https://developers.cloudflare.com/waf/rate-limiting-rules/#availability)

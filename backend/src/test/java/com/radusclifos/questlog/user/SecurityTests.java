@@ -28,6 +28,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.support.TestPropertySourceUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -108,7 +109,8 @@ class SecurityTests {
         context.setServletContext(new MockServletContext());
         TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context,
                 "questlog.public-read-rate-limit.profile-requests=1",
-                "questlog.public-read-rate-limit.csrf-requests=1");
+                "questlog.public-read-rate-limit.csrf-requests=1",
+                "questlog.public-read-rate-limit.trusted-proxy-address=192.0.2.10");
         context.register(Config.class);
         context.refresh();
         users = context.getBean(UserRepository.class);
@@ -153,6 +155,28 @@ class SecurityTests {
         var throttled = mvc.perform(get("/api/auth/csrf").contextPath("/api"))
                 .andExpect(status().isTooManyRequests()).andReturn();
         Assertions.assertNull(throttled.getRequest().getSession(false));
+    }
+
+    @Test
+    void trustedProxyVisitorsGetIndependentQuotasAndDirectClientsCannotPickTheirQuota() throws Exception {
+        var profiles = context.getBean(ProfileService.class);
+        when(profiles.profile(anyString())).thenReturn(new PublicProfileDto());
+        var path = "/api/users/alice/profile";
+        RequestPostProcessor proxy = request -> {
+            request.setRemoteAddr("192.0.2.10");
+            return request;
+        };
+
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.2"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(get(path).contextPath("/api").header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").header("CF-Connecting-IP", "198.51.100.3"))
+                .andExpect(status().isTooManyRequests());
     }
 
     @Test

@@ -51,6 +51,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
+  The limiter uses the socket peer by default. For tunnel deployments, see the
+  trusted proxy configuration in [the pre-release guide](docs/QuestLog-instructions-pre-release.md).
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include

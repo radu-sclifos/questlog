@@ -13,6 +13,7 @@ public record PublicReadRateLimitProperties(
         @DefaultValue("30") @Positive int libraryRequests,
         @DefaultValue("20") @Positive int profileRequests,
         @DefaultValue("60") @Positive int avatarRequests,
-        @DefaultValue("30") @Positive int csrfRequests
+        @DefaultValue("30") @Positive int csrfRequests,
+        String trustedProxyAddress
 ) {
 }
