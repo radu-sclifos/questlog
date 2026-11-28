@@ -30,7 +30,7 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 | `user/service/` | `UserService`, `ProfileService`, `AvatarService` |
 | `entry/` | Personal entries, CRUD, search, ownership, and mapping |
 | `game/` | Shared catalog, details, suggestions, platforms, and relations |
-| `company/` | Company catalog records and public company details |
+| `company/` | Company catalog records and authenticated company details |
 | `shared/search/` | JPA criteria, validation, filters, sorting, and pagination |
 | `integration/igdb/` | IGDB client, Twitch app credentials, and token lifecycle |
 | `batch/catalog/` | Import launching, scheduling, history, recovery, and persistence |
@@ -44,10 +44,11 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - The context path is `/api`. Controller and security-chain paths do not include it.
 - Authentication uses sessions: form-urlencoded login at `/auth/login`, logout at
   `/auth/logout`, tokens from `/auth/csrf`, and the current user from `/me`. Do not replace with JWT.
-- The security chain covers auth, me, users, and entries. Public exceptions include
-  entry search POST requests and GET requests for user suggestions, public profiles,
-  and avatars. `/games/**` and `/companies/**` are outside the current chain: catalog endpoints perform
-  reads, including POST search. Review security before adding mutations.
+- The security chain protects all APIs by default. Guests can get a CSRF token,
+  log in, search a library, and read public profiles and avatars. Catalog APIs
+  and user suggestions require an enabled account. A protected request from a
+  disabled account invalidates its session and returns 401 once CSRF checks pass.
+  `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include

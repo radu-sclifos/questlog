@@ -1,17 +1,25 @@
 package com.radusclifos.questlog.config;
 
+import com.radusclifos.questlog.user.User;
 import com.radusclifos.questlog.user.repository.UserRepository;
-import org.springframework.context.annotation.*;
-import org.springframework.http.HttpStatus;
+import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
-import org.springframework.security.core.userdetails.*;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 public class SecurityConfig {
@@ -30,16 +38,35 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        var publicEntrySearch = PathPatternRequestMatcher.withDefaults()
-                .matcher(HttpMethod.POST, "/entries/search");
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
+        var paths = PathPatternRequestMatcher.withDefaults();
+        var publicEntrySearch = paths.matcher(HttpMethod.POST, "/entries/search");
+        var logout = paths.matcher(HttpMethod.POST, "/auth/logout");
+        var trustResolver = new AuthenticationTrustResolverImpl();
 
-        http.securityMatcher("/auth/**", "/me", "/me/**", "/users/**", "/entries", "/entries/**")
-                .authorizeHttpRequests(a -> a
-                        .requestMatchers("/auth/csrf", "/auth/login").permitAll()
+        http.authorizeHttpRequests(a -> a
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/csrf", "/users/*/profile", "/users/*/avatar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(publicEntrySearch).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/users/suggestions", "/users/*/profile", "/users/*/avatar").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().access((authentication, context) -> {
+                            var current = authentication.get();
+                            if (!trustResolver.isAuthenticated(current)) {
+                                return new AuthorizationDecision(false);
+                            }
+                            if (users.findByUsername(current.getName()).filter(User::isEnabled).isEmpty()) {
+                                var session = context.getRequest().getSession(false);
+                                if (session != null) {
+                                    try {
+                                        session.invalidate();
+                                    } catch (IllegalStateException ignored) {
+                                        // A concurrent request already invalidated the session.
+                                    }
+                                }
+                                throw new DisabledException("Account is unavailable");
+                            }
+                            return new AuthorizationDecision(true);
+                        }))
                 // This read-only POST can be called without a CSRF token
                 .csrf(csrf -> csrf.ignoringRequestMatchers(publicEntrySearch))
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -47,7 +74,9 @@ public class SecurityConfig {
                 .formLogin(f -> f.loginProcessingUrl("/auth/login")
                         .successHandler((req, res, auth) -> res.setStatus(204))
                         .failureHandler((req, res, err) -> res.setStatus(401)))
-                .logout(l -> l.logoutUrl("/auth/logout").logoutSuccessHandler((req, res, auth) -> res.setStatus(204)));
+                .logout(l -> l.logoutRequestMatcher(request -> logout.matches(request)
+                                && trustResolver.isAuthenticated(SecurityContextHolder.getContext().getAuthentication()))
+                        .logoutSuccessHandler((req, res, auth) -> res.setStatus(204)));
         return http.build();
     }
 

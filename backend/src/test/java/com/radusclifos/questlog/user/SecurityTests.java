@@ -1,10 +1,16 @@
 package com.radusclifos.questlog.user;
 
 import com.radusclifos.questlog.auth.controller.AuthController;
+import com.radusclifos.questlog.company.controller.CompanyController;
+import com.radusclifos.questlog.company.repository.CompanyRepository;
+import com.radusclifos.questlog.company.service.CompanyService;
 import com.radusclifos.questlog.config.SecurityConfig;
 import com.radusclifos.questlog.entry.service.EntryService;
+import com.radusclifos.questlog.game.controller.GameController;
+import com.radusclifos.questlog.game.service.GameService;
 import com.radusclifos.questlog.user.controller.CurrentUserController;
 import com.radusclifos.questlog.user.controller.UserController;
+import com.radusclifos.questlog.user.dto.PublicProfileDto;
 import com.radusclifos.questlog.user.repository.UserRepository;
 import com.radusclifos.questlog.user.service.AvatarService;
 import com.radusclifos.questlog.user.service.ProfileService;
@@ -47,8 +53,24 @@ class SecurityTests {
     @EnableWebMvc
     @EnableWebSecurity
     @Import({SecurityConfig.class, AuthController.class, UserController.class, CurrentUserController.class,
+            GameController.class, CompanyController.class,
             UserService.class, com.radusclifos.questlog.entry.controller.EntryController.class})
     static class Config {
+        @Bean
+        GameService games() {
+            return mock(GameService.class);
+        }
+
+        @Bean
+        CompanyService companies() {
+            return mock(CompanyService.class);
+        }
+
+        @Bean
+        CompanyRepository companyRepository() {
+            return mock(CompanyRepository.class);
+        }
+
         @Bean
         ProfileService profiles() {
             return mock(ProfileService.class);
@@ -103,6 +125,43 @@ class SecurityTests {
         mvc.perform(get("/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/users/alice/entries")).andExpect(status().isUnauthorized());
         mvc.perform(get("/entries")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void catalogAndUserDiscoveryRequireAuthenticationUnderTheApiContextPath() throws Exception {
+        for (String path : new String[]{"/games/1", "/games/1/platforms", "/games/suggestions",
+                "/companies/1", "/companies/1/games", "/users/suggestions", "/users/alice"}) {
+            mvc.perform(get("/api" + path).contextPath("/api")).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/api/other").contextPath("/api")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/login").contextPath("/api")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/csrf").contextPath("/api").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/logout").contextPath("/api").with(csrf())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void catalogSearchRequiresAuthenticationAndCsrf() throws Exception {
+        mvc.perform(post("/api/games/search").contextPath("/api").with(csrf())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/games/search").contextPath("/api").with(user("alice"))
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/games/search").contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymousVisitorsCanReadPublicProfilesAndAvatarsUnderTheApiContextPath() throws Exception {
+        var profile = new PublicProfileDto();
+        profile.setUsername("alice");
+        when(context.getBean(ProfileService.class).profile("alice")).thenReturn(profile);
+        when(context.getBean(AvatarService.class).get("alice")).thenReturn(new UserAvatar(10L, new byte[]{1, 2}));
+
+        mvc.perform(get("/api/users/alice/profile").contextPath("/api"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("alice"));
+        mvc.perform(get("/api/users/alice/avatar").contextPath("/api")).andExpect(status().isOk());
     }
 
     @Test
@@ -212,16 +271,25 @@ class SecurityTests {
         var session = (MockHttpSession) result.getRequest().getSession(false);
         mvc.perform(get("/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(post("/auth/logout").session(session)).andExpect(status().isForbidden());
         mvc.perform(post("/auth/logout").session(session).with(csrf())).andExpect(status().isNoContent());
         Assertions.assertTrue(session.isInvalid());
     }
 
     @Test
     void disabledAccountsLoseExistingSessionAccess() throws Exception {
-        var disabled = new User("alice", "Alice", "hash");
-        disabled.disable();
-        when(users.findByUsername("alice")).thenReturn(Optional.of(disabled));
-        mvc.perform(get("/me").with(user("alice"))).andExpect(status().isUnauthorized());
+        for (String path : new String[]{"/games/1", "/companies/1", "/users/suggestions", "/me"}) {
+            var alice = new User("alice", "Alice", context.getBean(PasswordEncoder.class).encode("a-long-password"));
+            when(users.findByUsername("alice")).thenReturn(Optional.of(alice));
+            var result = mvc.perform(post("/auth/login").with(csrf()).param("username", "alice")
+                            .param("password", "a-long-password"))
+                    .andExpect(status().isNoContent()).andReturn();
+            var session = (MockHttpSession) result.getRequest().getSession(false);
+            mvc.perform(get(path).param("name", "alice").session(session)).andExpect(status().isOk());
+            alice.disable();
+            mvc.perform(get(path).param("name", "alice").session(session)).andExpect(status().isUnauthorized());
+            Assertions.assertTrue(session.isInvalid());
+        }
     }
 
     @Test

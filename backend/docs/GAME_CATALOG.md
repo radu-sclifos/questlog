@@ -95,7 +95,8 @@ possibly on different collection elements. Empty collections do not satisfy thes
 filters; IS_NULL on a collection path checks a null field on an existing element.
 Sorting accepts basic fields and singular paths, but rejects collection paths.
 SearchIgnore excludes private fields from both filters and sorts.
-POST /games/search accepts SearchCriteria and returns items, page, size,
+All game and company APIs require an active QuestLog session. POST /games/search
+also requires a CSRF token. It accepts SearchCriteria and returns items, page, size,
 totalElements and totalPages. Search fields use entity names (name, genres.id,
 series.id). Response items use name rather than the previous title field.
 GET /games/suggestions?name=Holl&limit=10 returns a list of suggestions containing the
@@ -114,7 +115,7 @@ company reference plus developer, publisher, porting and supporting flags.
 The reference contains the internal ID, IGDB ID and name. The API omits the
 country, founding date and logo fields stored in `companies`.
 
-`GET /api/companies/{id}` returns public company details by internal ID, or 404
+`GET /api/companies/{id}` returns company details by internal ID, or 404
 if the company does not exist. The response includes `id`, `igdbId`, `name`,
 `country`, `foundedDate`, `logoImageId` and `roles`. The founding date is a display string
 (`dd/MM/yyyy`, `MM/yyyy`, or `yyyy`) or null when unavailable. Existing numeric

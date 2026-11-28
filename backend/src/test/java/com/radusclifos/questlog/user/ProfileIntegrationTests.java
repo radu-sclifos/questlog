@@ -109,31 +109,31 @@ class ProfileIntegrationTests {
     }
 
     @Test
-    void suggestionsSearchPublicNamesAndReturnOnlyPublicFields() throws Exception {
+    void authenticatedSuggestionsSearchPublicNamesAndReturnOnlyPublicFields() throws Exception {
         users.save(new User("search-person", "Distinct Display", "hash"));
         var disabled = users.save(new User("disabled-owner", "Hidden owner", "hash"));
         disabled.disable();
         avatars.save(new UserAvatar(owner.getId(), new byte[]{1, 2}));
-        mvc.perform(get("/users/suggestions").param("name", "OWNER").param("limit", "1"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "OWNER").param("limit", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].username").value("profile-owner"))
                 .andExpect(jsonPath("$[0].avatarRevision").isString())
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist())
                 .andExpect(jsonPath("$[0].id").doesNotExist());
-        mvc.perform(get("/users/suggestions").param("name", "profile-"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "profile-"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
-        mvc.perform(get("/users/suggestions").param("name", "missing"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "missing"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "dIsTiNcT"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "dIsTiNcT"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].username").value("search-person"));
-        mvc.perform(get("/users/suggestions").param("name", "disabled"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "disabled"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "pro%"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "pro%"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "ow"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "ow"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/users/suggestions").param("name", "owner").param("limit", "100"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "owner").param("limit", "100"))
                 .andExpect(status().isBadRequest());
     }
 
