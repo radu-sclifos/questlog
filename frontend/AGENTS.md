@@ -36,7 +36,7 @@ conventions change, without turning them into an activity log.
 | Bootstrap | `src/app/app.config.ts` | Router, HTTP/interceptor, session initialization |
 | Shell | `src/app/app.html` | Main container, router outlet, global toasts |
 | Global navbar | `src/app/shared/navbar/` | Sticky top bar except on login; session menu with profile, library, and logout |
-| Navbar search | `src/app/shared/navbar/components/navbar-search/` | Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
+| Navbar search | `src/app/shared/navbar/components/navbar-search/` | Signed-in users only. Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
 | Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, home redirect |
 | Authentication | `src/app/features/auth/` | Login, session service, interceptor, guards |
 | Library | `src/app/features/entry/pages/entry-list/` | Search, pagination, UI permissions, refresh after CRUD |

@@ -21,8 +21,12 @@ summary::-webkit-details-marker {
 
 .navbar-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 0.5rem;
+
+  &.with-search {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
 }
 
 .navbar-search-toggle {
@@ -58,7 +62,10 @@ summary::-webkit-details-marker {
   .navbar-layout {
     column-gap: 1rem;
     height: 4rem;
-    grid-template-columns: minmax(11rem, 1fr) minmax(0, 35rem) minmax(11rem, 1fr);
+
+    &.with-search {
+      grid-template-columns: minmax(11rem, 1fr) minmax(0, 35rem) minmax(11rem, 1fr);
+    }
   }
 
   .navbar-search {

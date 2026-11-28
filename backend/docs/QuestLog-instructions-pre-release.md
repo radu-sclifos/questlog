@@ -16,7 +16,6 @@ In `SecurityConfig.java`, the current `securityMatcher` leaves games and compani
 ## 2. Update Angular
 
 - For guests, omit the global search component and its mobile toggle from rendering. Keep library filters, expandable cards, pagination, and links to profiles or libraries. The initial `401` from `GET /api/me` must allow users to continue browsing as guests.
-- Render notes as plain text. Add "Notes are visible to anyone who views your library." to the editor.
 - Apply the route guard to game and company detail pages. The login flow currently accepts only library and profile routes as `returnUrl` destinations. Add valid internal detail routes and use the user's own library as the fallback.
 - After login, verify global search, suggestions, and game search in the entry and favorites editors.
 
