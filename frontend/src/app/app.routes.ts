@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './features/auth/guards/auth.guard';
 import { homeRedirectGuard } from './features/auth/guards/home-redirect.guard';
 
 export const routes: Routes = [
@@ -30,12 +31,14 @@ export const routes: Routes = [
   {
     path: 'game/:id',
     title: 'Game - QuestLog',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/games/pages/game-detail/game-detail').then((m) => m.GameDetail),
   },
   {
     path: 'company/:id',
     title: 'Company - QuestLog',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/companies/pages/company-detail/company-detail').then((m) => m.CompanyDetail),
   },

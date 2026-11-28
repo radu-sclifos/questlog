@@ -57,15 +57,17 @@ conventions change, without turning them into an activity log.
   `AuthService.user()?.username` matches the route parameter.
   This UI check does not replace backend authorization.
 - `/` redirects to the authenticated user's library or to `/login`.
-  `authGuard` exists but is not currently attached to routes.
+  `authGuard` protects game and company detail pages and passes the requested URL
+  to login. Public library and profile routes also remain available to guests.
 - `AuthService` fetches `/api/me` at startup with a shared request and an 8-second
   timeout; it distinguishes anonymous sessions (401) from service unavailability.
   Login is form-urlencoded at `/api/auth/login`; logout uses `/api/auth/logout`.
 - The interceptor handles `/api/`: before each mutation it fetches a fresh token
   from `/api/auth/csrf`; `POST /api/entries/search` is excluded. It handles 401s
   with exceptions for `/api/auth/login`, `/api/me`, and public entry search. Do not replace this flow with JWT.
-- Login accepts `returnUrl` only with a `/list/` prefix; otherwise it opens the
-  user's library. The password is cleared after success.
+- Login accepts internal library, profile, game and company detail routes as
+  `returnUrl`. For other destinations it opens the user's library. The password
+  is cleared after success.
 - Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.
   Filtering and sorting run on the backend; game names use `game.name`.
   `switchMap` replaces previous requests. The initial page is 0 and UI page size
@@ -134,7 +136,7 @@ The card displays unlocked / total.
 
 ## Game detail page
 
-`features/games/pages/game-detail/` provides the public, lazy-loaded `/game/:id`
+`features/games/pages/game-detail/` provides the protected, lazy-loaded `/game/:id`
 route, using the internal ID and `GET /api/games/{id}`. The document title follows
 the game name. Invalid IDs and 404s show Game not found; other errors show a message
 without a manual retry control. Route changes cancel previous requests and scroll
@@ -148,7 +150,7 @@ recalculating on resize. Empty relation categories are omitted.
 
 `game-journey` is visible only to authenticated users and searches exclusively for
 the entry matching the session username and `game.id`, regardless of navigation
-origin. Loading and errors are separate from public game details, without a manual
+origin. Loading and errors are separate from the game details, without a manual
 retry control. It reuses `EntryEditorDialog` for editing or adding a preselected
 game through `openForGame`. After saving, it uses the returned entry directly;
 notes are not displayed in this section. `game-cover` handles the IGDB CDN and
@@ -164,7 +166,7 @@ button, or an outside click closes it. Related-game covers only navigate.
 
 ## Company detail page
 
-`features/companies/pages/company-detail/` provides the public, lazy-loaded
+`features/companies/pages/company-detail/` provides the protected, lazy-loaded
 `/company/:id` route. Game credits link to it by internal company ID. The page
 uses `GET /api/companies/{id}` for the logo, name, optional display-ready
 founding date and country, and ordered available roles. Missing founding dates

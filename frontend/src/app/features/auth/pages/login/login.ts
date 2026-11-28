@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, PRIMARY_OUTLET, Router, UrlTree } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { Logo } from '../../../../shared/logo/logo';
@@ -47,12 +47,8 @@ export class Login {
     ).subscribe({
       next: (user) => {
         this.form.controls.password.reset();
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        if (returnUrl?.startsWith('/list/') || returnUrl?.startsWith('/user/')) {
-          void this.router.navigateByUrl(returnUrl);
-        } else {
-          void this.router.navigate(['/list', user.username]);
-        }
+        const destination = this.returnDestination() ?? this.router.createUrlTree(['/list', user.username]);
+        void this.router.navigateByUrl(destination);
       },
       error: (error: unknown) => {
         const status = error instanceof HttpErrorResponse ? error.status : 0;
@@ -63,5 +59,29 @@ export class Login {
             : 'Unable to reach QuestLog. Please try again in a moment.');
       },
     });
+  }
+
+  private returnDestination(): UrlTree | null {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (!returnUrl?.startsWith('/') || returnUrl.startsWith('//')) {
+      return null;
+    }
+
+    const tree = this.router.parseUrl(returnUrl);
+    const primary = tree.root.children[PRIMARY_OUTLET];
+    if (!primary || Object.keys(tree.root.children).length !== 1 ||
+        primary.hasChildren() || primary.segments.length !== 2) {
+      return null;
+    }
+
+    const [section, target] = primary.segments;
+    if (section.path === 'list' || section.path === 'user') {
+      return target.path.trim() ? tree : null;
+    }
+    if (section.path === 'game' || section.path === 'company') {
+      const id = Number(target.path);
+      return /^\d+$/.test(target.path) && Number.isSafeInteger(id) && id > 0 ? tree : null;
+    }
+    return null;
   }
 }
