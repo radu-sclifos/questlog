@@ -1,14 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
-  computed,
-  DestroyRef,
-  ElementRef,
-  inject,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -23,22 +14,17 @@ import { ProfileService } from '../../services/profile.service';
   imports: [ReactiveFormsModule],
   templateUrl: './profile-editor.html',
 })
-export class ProfileEditor {
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
+export class ProfileEditor implements OnInit {
   private readonly profiles = inject(ProfileService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
-  readonly saved = output<void>();
-  readonly avatarChanged = output<string | null>();
-
-  protected readonly profile = signal<PublicProfile | null>(null);
+  readonly profile = input.required<PublicProfile>();
   protected readonly revision = signal<string | null>(null);
 
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
-  protected readonly busy = computed(() => this.saving() || this.uploading());
+  readonly busy = computed(() => this.saving() || this.uploading());
 
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -46,9 +32,12 @@ export class ProfileEditor {
   protected readonly imageFailed = signal(false);
   protected readonly preview = signal<string | null>(null);
   protected readonly imageUrl = computed(
-    () => this.preview() ?? avatarUrl(this.profile()?.username ?? '', this.revision()),
+    () => this.preview() ?? avatarUrl(this.profile().username, this.revision()),
   );
   protected readonly initials = initials;
+  protected readonly displayName = computed(
+    () => this.auth.user()?.displayName ?? this.profile().displayName,
+  );
 
   protected readonly form = new FormGroup({
     displayName: new FormControl('', {
@@ -65,23 +54,10 @@ export class ProfileEditor {
     this.destroyRef.onDestroy(() => this.clearPreview());
   }
 
-  open(profile: PublicProfile): void {
-    this.clearPreview();
-    this.profile.set(profile);
+  ngOnInit(): void {
+    const profile = this.profile();
     this.revision.set(profile.avatarRevision);
     this.form.reset({ displayName: profile.displayName, bio: profile.bio ?? '' });
-    this.error.set(null);
-    this.photoError.set(null);
-    this.imageFailed.set(false);
-    this.dialog().nativeElement.showModal();
-  }
-
-  protected close(): void {
-    if (this.busy()) {
-      return;
-    }
-    this.clearPreview();
-    this.dialog().nativeElement.close();
   }
 
   protected choosePhoto(event: Event): void {
@@ -94,11 +70,7 @@ export class ProfileEditor {
     }
 
     this.photoError.set(null);
-    if (
-      !['image/png', 'image/jpeg'].includes(file.type) ||
-      file.size > 2560 * 1024 ||
-      !file.size
-    ) {
+    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 2560 * 1024 || !file.size) {
       this.photoError.set('Choose a PNG or JPEG image up to 2.5 MB.');
       return;
     }
@@ -114,6 +86,7 @@ export class ProfileEditor {
     const url = this.preview();
     if (url) {
       URL.revokeObjectURL(url);
+      this.imageFailed.set(false);
     }
     this.preview.set(null);
     this.selectedFile.set(null);
@@ -138,7 +111,6 @@ export class ProfileEditor {
           this.revision.set(revision);
           this.clearPreview();
           this.imageFailed.set(false);
-          this.avatarChanged.emit(revision);
           this.toast.success('Profile picture updated.');
         },
         error: (error: unknown) =>
@@ -167,7 +139,6 @@ export class ProfileEditor {
         next: () => {
           this.clearPreview();
           this.revision.set(null);
-          this.avatarChanged.emit(null);
           this.toast.success('Profile picture removed.');
         },
         error: () => this.photoError.set('Unable to remove your picture. Please try again.'),
@@ -183,18 +154,17 @@ export class ProfileEditor {
     this.saving.set(true);
     this.error.set(null);
     const { displayName, bio } = this.form.getRawValue();
+    const normalizedBio = bio.trim();
 
     this.auth
-      .updateProfile(displayName.trim(), bio.trim() || null)
+      .updateProfile(displayName.trim(), normalizedBio || null)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.saving.set(false)),
       )
       .subscribe({
-        next: () => {
-          this.clearPreview();
-          this.dialog().nativeElement.close();
-          this.saved.emit();
+        next: (user) => {
+          this.form.reset({ displayName: user.displayName, bio: normalizedBio });
           this.toast.success('Profile updated.');
         },
         error: () => this.error.set('Unable to save your profile. Please try again.'),

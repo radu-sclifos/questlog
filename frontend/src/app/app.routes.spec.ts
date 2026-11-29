@@ -1,18 +1,22 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { filter, firstValueFrom, of } from 'rxjs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from './app.routes';
 import { Login } from './features/auth/pages/login/login';
 import { AuthService, UserProfile } from './features/auth/services/auth.service';
+import { ProfileSettings } from './features/profile/pages/profile-settings/profile-settings';
+import { ProfileService } from './features/profile/services/profile.service';
 
 @Component({ template: '' })
 class Page {}
 
-describe('Catalog route access and login redirects', () => {
+describe('Route access and login redirects', () => {
   const player = { username: 'player', displayName: 'Player' };
+  const updateProfile = vi.fn((displayName: string, _bio: string | null) => of({ ...player, displayName }));
   let user: ReturnType<typeof signal<UserProfile | null>>;
   let router: Router;
   let harness: RouterTestingHarness;
@@ -20,18 +24,25 @@ describe('Catalog route access and login redirects', () => {
   beforeEach(async () => {
     user = signal<UserProfile | null>(null);
     const testRoutes = routes.map((route) =>
-      route.loadComponent && route.path !== 'login'
+      route.loadComponent && route.path !== 'login' && route.path !== 'settings/profile'
         ? { ...route, loadComponent: () => Promise.resolve(Page) }
         : route,
     );
+    updateProfile.mockClear();
 
     TestBed.configureTestingModule({
       providers: [
         provideRouter(testRoutes),
+        { provide: ViewportScroller, useValue: { scrollToPosition: vi.fn() } },
+        {
+          provide: ProfileService,
+          useValue: { get: () => of({ ...player, bio: null, avatarRevision: null }) },
+        },
         {
           provide: AuthService,
           useValue: {
             user,
+            updateProfile,
             sessionUnavailable: signal(false),
             login: () => {
               user.set(player);
@@ -45,7 +56,7 @@ describe('Catalog route access and login redirects', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  it.each(['/game/42', '/company/17?tab=roles#games'])(
+  it.each(['/game/42', '/company/17?tab=roles#games', '/settings/profile?section=security'])(
     'returns a guest to %s after signing in',
     async (url) => {
       await harness.navigateByUrl(url, Login);
@@ -61,6 +72,30 @@ describe('Catalog route access and login redirects', () => {
     user.set(player);
     await harness.navigateByUrl(url, Page);
     expect(router.url).toBe(url);
+  });
+
+  it('keeps profile edits while switching settings sections and returns to the signed-in profile', async () => {
+    user.set(player);
+    await harness.navigateByUrl('/settings/profile', ProfileSettings);
+    const page = harness.routeNativeElement!;
+    const general = page.querySelector('section')!;
+    const bio = page.querySelector<HTMLTextAreaElement>('#profile-bio')!;
+    expect(general.classList.contains('hidden')).toBe(false);
+    bio.value = '  RPG player  ';
+    bio.dispatchEvent(new Event('input', { bubbles: true }));
+
+    await harness.navigateByUrl('/settings/profile?section=security', ProfileSettings);
+    expect(general.classList.contains('hidden')).toBe(true);
+    expect(page.textContent).toContain('Change password');
+
+    await harness.navigateByUrl('/settings/profile', ProfileSettings);
+    expect(general.classList.contains('hidden')).toBe(false);
+    expect(bio.value).toBe('  RPG player  ');
+    bio.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(updateProfile).toHaveBeenCalledWith('Player', 'RPG player');
+
+    const back = [...page.querySelectorAll('a')].find(link => link.textContent?.includes('Back to profile'))!;
+    expect(back.getAttribute('href')).toBe('/user/player');
   });
 
   it.each(['/list/friend', '/user/friend'])('keeps %s public and accepts it after login', async (url) => {

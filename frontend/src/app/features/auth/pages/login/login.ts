@@ -34,14 +34,18 @@ export class Login {
   );
 
   protected submit(): void {
-    if (this.submitting()) return;
+    if (this.submitting()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+
     this.errorMessage.set(null);
     this.submitting.set(true);
     const { username, password } = this.form.getRawValue();
+
     this.auth.login(username.trim(), password).pipe(
       finalize(() => this.submitting.set(false)),
     ).subscribe({
@@ -73,12 +77,14 @@ export class Login {
 
     const tree = this.router.parseUrl(returnUrl);
     const primary = tree.root.children[PRIMARY_OUTLET];
-    if (!primary || Object.keys(tree.root.children).length !== 1 ||
-        primary.hasChildren() || primary.segments.length !== 2) {
+    if (!primary || Object.keys(tree.root.children).length !== 1 || primary.hasChildren() || primary.segments.length !== 2) {
       return null;
     }
 
     const [section, target] = primary.segments;
+    if (section.path === 'settings' && target.path === 'profile') {
+      return tree;
+    }
     if (section.path === 'list' || section.path === 'user') {
       return target.path.trim() ? tree : null;
     }

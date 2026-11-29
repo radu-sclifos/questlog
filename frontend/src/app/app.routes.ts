@@ -9,6 +9,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/pages/profile/profile').then(m => m.Profile),
   },
   {
+    path: 'settings/profile',
+    title: 'Profile settings - QuestLog',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/pages/profile-settings/profile-settings').then((m) => m.ProfileSettings),
+  },
+  {
     path: 'login',
     title: 'Sign in',
     loadComponent: () =>

@@ -37,7 +37,7 @@ conventions change, without turning them into an activity log.
 | Shell | `src/app/app.html` | Main container, router outlet, global toasts |
 | Global navbar | `src/app/shared/navbar/` | Sticky top bar except on login; session menu with profile, library, and logout |
 | Navbar search | `src/app/shared/navbar/components/navbar-search/` | Signed-in users only. Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
-| Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, home redirect |
+| Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, `/settings/profile`, home redirect |
 | Authentication | `src/app/features/auth/` | Login, session service, interceptor, guards |
 | Library | `src/app/features/entry/pages/entry-list/` | Search, pagination, UI permissions, refresh after CRUD |
 | Entry components | `src/app/features/entry/components/` | Filter header, expandable cards, editor/delete dialogs, status badge |
@@ -45,7 +45,8 @@ conventions change, without turning them into an activity log.
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
 | Entry models | `src/app/features/entry/models/` | DTOs, enums, labels, and result pages |
 | Profile | `src/app/features/profile/pages/profile/` | Public page, statistics, currently playing games, and favorites |
-| Profile components | `src/app/features/profile/components/` | Profile and favorites editor dialogs |
+| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default and Security at `?section=security` |
+| Profile components | `src/app/features/profile/components/` | Inline profile editor and favorites editor dialog |
 | Profile API | `src/app/features/profile/services/profile.service.ts` | Profile reads, avatar and favorites management |
 | Profile models and utilities | `src/app/features/profile/models/`, `src/app/features/profile/utils/` | Profile contract, avatar URLs, and initials |
 | Shared search | `src/app/shared/search/` | Filters, sorting, paginated criteria |
@@ -57,7 +58,7 @@ conventions change, without turning them into an activity log.
   `AuthService.user()?.username` matches the route parameter.
   This UI check does not replace backend authorization.
 - `/` redirects to the authenticated user's library or to `/login`.
-  `authGuard` protects game and company detail pages and passes the requested URL
+  `authGuard` protects game and company detail pages and profile settings and passes the requested URL
   to login. Public library and profile routes also remain available to guests.
 - `AuthService` fetches `/api/me` at startup with a shared request and an 8-second
   timeout; it distinguishes anonymous sessions (401) from service unavailability.
@@ -65,7 +66,7 @@ conventions change, without turning them into an activity log.
 - The interceptor handles `/api/`: before each mutation it fetches a fresh token
   from `/api/auth/csrf`; `POST /api/entries/search` is excluded. It handles 401s
   with exceptions for `/api/auth/login`, `/api/me`, and public entry search. Do not replace this flow with JWT.
-- Login accepts internal library, profile, game and company detail routes as
+- Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
 - Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.

@@ -21,7 +21,6 @@ import { GameCover } from '../../../games/components/game-cover/game-cover';
 import { PublicProfile } from '../../models/public-profile';
 import { avatarUrl, initials } from '../../utils/profile-image';
 import { ProfileService } from '../../services/profile.service';
-import { ProfileEditor } from '../../components/profile-editor/profile-editor';
 import { FavoritesEditor } from '../../components/favorites-editor/favorites-editor';
 
 const STATUS_COLORS: Record<EntryStatus, string> = {
@@ -41,7 +40,6 @@ const STATUS_COLORS: Record<EntryStatus, string> = {
     DatePipe,
     DecimalPipe,
     GameCover,
-    ProfileEditor,
     FavoritesEditor,
   ],
   templateUrl: './profile.html',
@@ -141,10 +139,5 @@ export class Profile {
 
   protected reload(): void {
     this.requests.next(this.username());
-  }
-
-  protected updateAvatar(revision: string | null): void {
-    this.profile.update((profile) => (profile ? { ...profile, avatarRevision: revision } : null));
-    this.imageFailed.set(false);
   }
 }
