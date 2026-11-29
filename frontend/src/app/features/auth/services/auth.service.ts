@@ -58,6 +58,10 @@ export class AuthService {
     );
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>('/api/me/password', { currentPassword, newPassword });
+  }
+
   clearSession(): void {
     this.currentUser.set(null);
     this.unavailable.set(false);

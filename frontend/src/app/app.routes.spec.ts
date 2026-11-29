@@ -17,6 +17,7 @@ class Page {}
 describe('Route access and login redirects', () => {
   const player = { username: 'player', displayName: 'Player' };
   const updateProfile = vi.fn((displayName: string, _bio: string | null) => of({ ...player, displayName }));
+  const changePassword = vi.fn((_currentPassword: string, _newPassword: string) => of(undefined));
   let user: ReturnType<typeof signal<UserProfile | null>>;
   let router: Router;
   let harness: RouterTestingHarness;
@@ -29,6 +30,7 @@ describe('Route access and login redirects', () => {
         : route,
     );
     updateProfile.mockClear();
+    changePassword.mockClear();
 
     TestBed.configureTestingModule({
       providers: [
@@ -43,6 +45,7 @@ describe('Route access and login redirects', () => {
           useValue: {
             user,
             updateProfile,
+            changePassword,
             sessionUnavailable: signal(false),
             login: () => {
               user.set(player);
@@ -72,6 +75,34 @@ describe('Route access and login redirects', () => {
     user.set(player);
     await harness.navigateByUrl(url, Page);
     expect(router.url).toBe(url);
+  });
+
+  it('requires a matching confirmation before changing the password and clears the form on success', async () => {
+    user.set(player);
+    await harness.navigateByUrl('/settings/profile?section=security', ProfileSettings);
+    const page = harness.routeNativeElement!;
+    const current = page.querySelector<HTMLInputElement>('#current-password')!;
+    const next = page.querySelector<HTMLInputElement>('#new-password')!;
+    const confirmation = page.querySelector<HTMLInputElement>('#confirm-password')!;
+    const submit = () => {
+      current.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      harness.detectChanges();
+    };
+    for (const [input, value] of [[current, 'original-test-password'], [next, 'new-pw'],
+      [confirmation, 'different-test-password']] as const) {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    submit();
+    expect(changePassword).not.toHaveBeenCalled();
+    expect(page.textContent).toContain('The new passwords do not match.');
+
+    confirmation.value = next.value;
+    confirmation.dispatchEvent(new Event('input', { bubbles: true }));
+    submit();
+    expect(changePassword).toHaveBeenCalledExactlyOnceWith('original-test-password', 'new-pw');
+    expect([current.value, next.value, confirmation.value]).toEqual(['', '', '']);
   });
 
   it('keeps profile edits while switching settings sections and returns to the signed-in profile', async () => {

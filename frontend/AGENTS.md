@@ -69,6 +69,8 @@ conventions change, without turning them into an activity log.
 - Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
+- Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
+  The form verifies the confirmation locally and clears all password fields on success.
 - Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.
   Filtering and sorting run on the backend; game names use `game.name`.
   `switchMap` replaces previous requests. The initial page is 0 and UI page size

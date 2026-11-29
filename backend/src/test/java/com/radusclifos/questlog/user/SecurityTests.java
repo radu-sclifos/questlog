@@ -19,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -326,6 +328,48 @@ class SecurityTests {
         mvc.perform(post("/auth/logout").session(session)).andExpect(status().isForbidden());
         mvc.perform(post("/auth/logout").session(session).with(csrf())).andExpect(status().isNoContent());
         Assertions.assertTrue(session.isInvalid());
+    }
+
+    @Test
+    void passwordChangeRequiresAuthenticationAndCsrfAndRejectsInvalidPasswords() throws Exception {
+        var path = "/api/me/password";
+        var validBody = """
+                {"currentPassword":"a-long-password","newPassword":"a-different-password"}
+                """;
+        mvc.perform(put(path).contextPath("/api").with(csrf())
+                        .contentType("application/json").content(validBody))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(path).contextPath("/api").with(user("alice"))
+                        .contentType("application/json").content(validBody))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-long-password", "wrong")))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-different-password", "short")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-different-password", "中".repeat(25))))
+                .andExpect(status().isBadRequest());
+        verify(users, never()).replacePasswordHash(anyLong(), anyString(), anyString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {6, 24})
+    void passwordChangeReplacesOnlyTheVerifiedHash(int passwordLength) throws Exception {
+        var alice = users.findByUsername("alice").orElseThrow();
+        String currentHash = alice.getPasswordHash();
+        var encoder = context.getBean(PasswordEncoder.class);
+        String newPassword = "中".repeat(passwordLength);
+        when(users.replacePasswordHash(eq(10L), eq(currentHash), argThat(hash -> encoder.matches(newPassword, hash))))
+                .thenReturn(1, 0);
+
+        var change = put("/api/me/password").contextPath("/api").with(user("alice")).with(csrf())
+                .contentType("application/json").content("""
+                        {"currentPassword":"a-long-password","newPassword":"%s"}
+                        """.formatted(newPassword));
+        mvc.perform(change).andExpect(status().isNoContent());
+        mvc.perform(change).andExpect(status().isConflict());
     }
 
     @Test

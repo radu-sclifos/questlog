@@ -52,16 +52,7 @@
       @if (section() === 'security') {
         <section class="rounded-box border border-base-content/10 bg-base-100 p-4 sm:p-6">
           <h2 class="text-xl font-semibold">Security</h2>
-          <div class="mt-4 flex items-center gap-3 border-t border-base-content/10 pt-4">
-            <svg class="size-5 text-base-content/60" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2">
-              <path d="M21 2l-2 2m-2 2 2-2m0 0 2 2m-2-2-6 6a5 5 0 1 1-2-2l6-6" />
-            </svg>
-            <div>
-              <h3 class="text-sm font-semibold">Change password</h3>
-              <p class="text-xs text-base-content/60">Coming soon</p>
-            </div>
-          </div>
+          <app-change-password [username]="currentUser.username" />
         </section>
       }
     </div>

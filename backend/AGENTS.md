@@ -72,6 +72,10 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - Public profiles include statistics, currently playing titles, and favorites.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. Registration and
   password recovery endpoints are not currently implemented.
+- `PUT /me/password` verifies the current password and replaces its BCrypt hash.
+  It requires a session and CSRF. New passwords need at least 6 code points and
+  at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.
+  Existing sessions remain valid.
 - Avatars are normalized to 256 × 256 PNG images in `user_avatars`; revisions support caching/ETags.
 - The IGDB importer writes the catalog; there is no game-creation endpoint.
   Preserve internal IDs, shared associations, and personal data during upserts.

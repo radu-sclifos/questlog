@@ -5,11 +5,13 @@ import com.radusclifos.questlog.user.dto.*;
 import com.radusclifos.questlog.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
 
@@ -18,10 +20,12 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository users;
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(UserRepository users) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
         this.users = users;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public User current(Principal principal) {
@@ -50,6 +54,31 @@ public class UserService {
         user.rename(request.getDisplayName());
         user.describe(request.getBio());
         return UserResponse.from(user);
+    }
+
+    @Transactional
+    public void changePassword(Principal principal, ChangePasswordRequest request) {
+        User user = current(principal);
+        String currentPassword = request.getCurrentPassword();
+        String newPassword = request.getNewPassword();
+
+        if (currentPassword == null || currentPassword.isEmpty() || newPassword == null
+                || newPassword.length() > 72 || newPassword.codePointCount(0, newPassword.length()) < 6
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || newPassword.indexOf('\r') >= 0 || newPassword.indexOf('\n') >= 0
+                || newPassword.equals(currentPassword)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+        String currentHash = user.getPasswordHash();
+        if (currentPassword.length() > 72 || currentPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || !passwordEncoder.matches(currentPassword, currentHash)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
+        }
+
+        if (users.replacePasswordHash(user.getId(), currentHash, passwordEncoder.encode(newPassword)) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 
 }

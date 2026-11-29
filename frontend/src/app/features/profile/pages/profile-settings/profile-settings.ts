@@ -3,13 +3,14 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
+import { ChangePassword } from '../../components/change-password/change-password';
 import { ProfileEditor } from '../../components/profile-editor/profile-editor';
 import { PublicProfile } from '../../models/public-profile';
 import { ProfileService } from '../../services/profile.service';
 
 @Component({
   selector: 'app-profile-settings',
-  imports: [ProfileEditor, RouterLink],
+  imports: [ChangePassword, ProfileEditor, RouterLink],
   templateUrl: './profile-settings.html',
 })
 export class ProfileSettings {

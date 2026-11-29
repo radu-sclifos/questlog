@@ -4,6 +4,7 @@ import com.radusclifos.questlog.user.User;
 import com.radusclifos.questlog.user.dto.UserSuggestion;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
@@ -23,5 +24,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<UserSuggestion> suggestions(String name, Pageable pageable);
 
     Optional<User> findByUsername(String username);
+
+    @Modifying
+    @Query("""
+            update User u set u.passwordHash = :newHash
+            where u.id = :id and u.enabled = true and u.passwordHash = :currentHash
+            """)
+    int replacePasswordHash(long id, String currentHash, String newHash);
 
 }
