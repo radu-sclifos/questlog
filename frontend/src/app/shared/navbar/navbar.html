@@ -51,12 +51,17 @@
           <ul class="dropdown-content dropdown-panel menu mt-3 w-max min-w-[140px] whitespace-nowrap p-2">
             <li>
               <a [routerLink]="['/user', currentUser.username]" (click)="closeMenu()">
-                My profile
+                Profile
               </a>
             </li>
             <li>
               <a [routerLink]="['/list', currentUser.username]" (click)="closeMenu()">
-                My library
+                Library
+              </a>
+            </li>
+            <li>
+              <a routerLink="/settings/profile" (click)="closeMenu()">
+                Settings
               </a>
             </li>
             <li class="mt-2 border-t border-base-content/10 pt-2">
