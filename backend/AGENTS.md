@@ -30,7 +30,7 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 | `user/service/` | `UserService`, `ProfileService`, `AvatarService` |
 | `entry/` | Personal entries, CRUD, search, ownership, and mapping |
 | `game/` | Shared catalog, details, suggestions, platforms, and relations |
-| `company/` | Company catalog records and public company details |
+| `company/` | Company catalog records and authenticated company details |
 | `shared/search/` | JPA criteria, validation, filters, sorting, and pagination |
 | `integration/igdb/` | IGDB client, Twitch app credentials, and token lifecycle |
 | `batch/catalog/` | Import launching, scheduling, history, recovery, and persistence |
@@ -44,10 +44,15 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - The context path is `/api`. Controller and security-chain paths do not include it.
 - Authentication uses sessions: form-urlencoded login at `/auth/login`, logout at
   `/auth/logout`, tokens from `/auth/csrf`, and the current user from `/me`. Do not replace with JWT.
-- The security chain covers auth, me, users, and entries. Public exceptions include
-  entry search POST requests and GET requests for user suggestions, public profiles,
-  and avatars. `/games/**` and `/companies/**` are outside the current chain: catalog endpoints perform
-  reads, including POST search. Review security before adding mutations.
+- The security chain protects all APIs by default. Guests can get a CSRF token,
+  log in, search a library, and read public profiles and avatars. Catalog APIs
+  and user suggestions require an enabled account. A protected request from a
+  disabled account invalidates its session and returns 401 once CSRF checks pass.
+  `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
+- Library search, public profiles, avatars, and CSRF token issuance have separate
+  per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
+  The limiter uses the socket peer by default. For tunnel deployments, see the
+  trusted proxy configuration in [the pre-release guide](docs/QuestLog-instructions-pre-release.md).
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include
@@ -67,6 +72,10 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - Public profiles include statistics, currently playing titles, and favorites.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. Registration and
   password recovery endpoints are not currently implemented.
+- `PUT /me/password` verifies the current password and replaces its BCrypt hash.
+  It requires a session and CSRF. New passwords need at least 6 code points and
+  at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.
+  Existing sessions remain valid.
 - Avatars are normalized to 256 × 256 PNG images in `user_avatars`; revisions support caching/ETags.
 - The IGDB importer writes the catalog; there is no game-creation endpoint.
   Preserve internal IDs, shared associations, and personal data during upserts.

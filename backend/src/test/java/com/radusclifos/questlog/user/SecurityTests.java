@@ -1,10 +1,16 @@
 package com.radusclifos.questlog.user;
 
 import com.radusclifos.questlog.auth.controller.AuthController;
+import com.radusclifos.questlog.company.controller.CompanyController;
+import com.radusclifos.questlog.company.repository.CompanyRepository;
+import com.radusclifos.questlog.company.service.CompanyService;
 import com.radusclifos.questlog.config.SecurityConfig;
 import com.radusclifos.questlog.entry.service.EntryService;
+import com.radusclifos.questlog.game.controller.GameController;
+import com.radusclifos.questlog.game.service.GameService;
 import com.radusclifos.questlog.user.controller.CurrentUserController;
 import com.radusclifos.questlog.user.controller.UserController;
+import com.radusclifos.questlog.user.dto.PublicProfileDto;
 import com.radusclifos.questlog.user.repository.UserRepository;
 import com.radusclifos.questlog.user.service.AvatarService;
 import com.radusclifos.questlog.user.service.ProfileService;
@@ -13,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -20,18 +28,22 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.support.TestPropertySourceUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,8 +59,24 @@ class SecurityTests {
     @EnableWebMvc
     @EnableWebSecurity
     @Import({SecurityConfig.class, AuthController.class, UserController.class, CurrentUserController.class,
+            GameController.class, CompanyController.class,
             UserService.class, com.radusclifos.questlog.entry.controller.EntryController.class})
     static class Config {
+        @Bean
+        GameService games() {
+            return mock(GameService.class);
+        }
+
+        @Bean
+        CompanyService companies() {
+            return mock(CompanyService.class);
+        }
+
+        @Bean
+        CompanyRepository companyRepository() {
+            return mock(CompanyRepository.class);
+        }
+
         @Bean
         ProfileService profiles() {
             return mock(ProfileService.class);
@@ -81,6 +109,10 @@ class SecurityTests {
     void setup() {
         context = new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
+        TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context,
+                "questlog.public-read-rate-limit.profile-requests=1",
+                "questlog.public-read-rate-limit.csrf-requests=1",
+                "questlog.public-read-rate-limit.trusted-proxy-address=192.0.2.10");
         context.register(Config.class);
         context.refresh();
         users = context.getBean(UserRepository.class);
@@ -103,6 +135,87 @@ class SecurityTests {
         mvc.perform(get("/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/users/alice/entries")).andExpect(status().isUnauthorized());
         mvc.perform(get("/entries")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void publicProfileQuotaIsSharedAcrossUsernamesAndStopsBeforeTheController() throws Exception {
+        var profiles = context.getBean(ProfileService.class);
+        when(profiles.profile(anyString())).thenReturn(new PublicProfileDto());
+
+        mvc.perform(get("/api/users/alice/profile").contextPath("/api")).andExpect(status().isOk());
+        mvc.perform(get("/api/users/bob/profile").contextPath("/api"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", matchesPattern("[1-9]|[1-5][0-9]|60")))
+                .andExpect(header().string("Cache-Control", "no-store"));
+        verify(profiles, never()).profile("bob");
+
+        mvc.perform(get("/api/users/bob/profile").contextPath("/api").with(request -> {
+            request.setRemoteAddr("192.0.2.2");
+            return request;
+        })).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/csrf").contextPath("/api")).andExpect(status().isOk());
+        var throttled = mvc.perform(get("/api/auth/csrf").contextPath("/api"))
+                .andExpect(status().isTooManyRequests()).andReturn();
+        Assertions.assertNull(throttled.getRequest().getSession(false));
+    }
+
+    @Test
+    void trustedProxyVisitorsGetIndependentQuotasAndDirectClientsCannotPickTheirQuota() throws Exception {
+        var profiles = context.getBean(ProfileService.class);
+        when(profiles.profile(anyString())).thenReturn(new PublicProfileDto());
+        var path = "/api/users/alice/profile";
+        RequestPostProcessor proxy = request -> {
+            request.setRemoteAddr("192.0.2.10");
+            return request;
+        };
+
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.2"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").with(proxy).header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(get(path).contextPath("/api").header("CF-Connecting-IP", "198.51.100.1"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).contextPath("/api").header("CF-Connecting-IP", "198.51.100.3"))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void catalogAndUserDiscoveryRequireAuthenticationUnderTheApiContextPath() throws Exception {
+        for (String path : new String[]{"/games/1", "/games/1/platforms", "/games/suggestions",
+                "/companies/1", "/companies/1/games", "/users/suggestions", "/users/alice"}) {
+            mvc.perform(get("/api" + path).contextPath("/api")).andExpect(status().isUnauthorized());
+        }
+        mvc.perform(get("/api/other").contextPath("/api")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/login").contextPath("/api")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/csrf").contextPath("/api").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/logout").contextPath("/api").with(csrf())).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void catalogSearchRequiresAuthenticationAndCsrf() throws Exception {
+        mvc.perform(post("/api/games/search").contextPath("/api").with(csrf())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/games/search").contextPath("/api").with(user("alice"))
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/games/search").contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void anonymousVisitorsCanReadPublicProfilesAndAvatarsUnderTheApiContextPath() throws Exception {
+        var profile = new PublicProfileDto();
+        profile.setUsername("alice");
+        when(context.getBean(ProfileService.class).profile("alice")).thenReturn(profile);
+        when(context.getBean(AvatarService.class).get("alice")).thenReturn(new UserAvatar(10L, new byte[]{1, 2}));
+
+        mvc.perform(get("/api/users/alice/profile").contextPath("/api"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("alice"));
+        mvc.perform(get("/api/users/alice/avatar").contextPath("/api")).andExpect(status().isOk());
     }
 
     @Test
@@ -212,16 +325,67 @@ class SecurityTests {
         var session = (MockHttpSession) result.getRequest().getSession(false);
         mvc.perform(get("/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(post("/auth/logout").session(session)).andExpect(status().isForbidden());
         mvc.perform(post("/auth/logout").session(session).with(csrf())).andExpect(status().isNoContent());
         Assertions.assertTrue(session.isInvalid());
     }
 
     @Test
+    void passwordChangeRequiresAuthenticationAndCsrfAndRejectsInvalidPasswords() throws Exception {
+        var path = "/api/me/password";
+        var validBody = """
+                {"currentPassword":"a-long-password","newPassword":"a-different-password"}
+                """;
+        mvc.perform(put(path).contextPath("/api").with(csrf())
+                        .contentType("application/json").content(validBody))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put(path).contextPath("/api").with(user("alice"))
+                        .contentType("application/json").content(validBody))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-long-password", "wrong")))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-different-password", "short")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(path).contextPath("/api").with(user("alice")).with(csrf())
+                        .contentType("application/json").content(validBody.replace("a-different-password", "中".repeat(25))))
+                .andExpect(status().isBadRequest());
+        verify(users, never()).replacePasswordHash(anyLong(), anyString(), anyString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {6, 24})
+    void passwordChangeReplacesOnlyTheVerifiedHash(int passwordLength) throws Exception {
+        var alice = users.findByUsername("alice").orElseThrow();
+        String currentHash = alice.getPasswordHash();
+        var encoder = context.getBean(PasswordEncoder.class);
+        String newPassword = "中".repeat(passwordLength);
+        when(users.replacePasswordHash(eq(10L), eq(currentHash), argThat(hash -> encoder.matches(newPassword, hash))))
+                .thenReturn(1, 0);
+
+        var change = put("/api/me/password").contextPath("/api").with(user("alice")).with(csrf())
+                .contentType("application/json").content("""
+                        {"currentPassword":"a-long-password","newPassword":"%s"}
+                        """.formatted(newPassword));
+        mvc.perform(change).andExpect(status().isNoContent());
+        mvc.perform(change).andExpect(status().isConflict());
+    }
+
+    @Test
     void disabledAccountsLoseExistingSessionAccess() throws Exception {
-        var disabled = new User("alice", "Alice", "hash");
-        disabled.disable();
-        when(users.findByUsername("alice")).thenReturn(Optional.of(disabled));
-        mvc.perform(get("/me").with(user("alice"))).andExpect(status().isUnauthorized());
+        for (String path : new String[]{"/games/1", "/companies/1", "/users/suggestions", "/me"}) {
+            var alice = new User("alice", "Alice", context.getBean(PasswordEncoder.class).encode("a-long-password"));
+            when(users.findByUsername("alice")).thenReturn(Optional.of(alice));
+            var result = mvc.perform(post("/auth/login").with(csrf()).param("username", "alice")
+                            .param("password", "a-long-password"))
+                    .andExpect(status().isNoContent()).andReturn();
+            var session = (MockHttpSession) result.getRequest().getSession(false);
+            mvc.perform(get(path).param("name", "alice").session(session)).andExpect(status().isOk());
+            alice.disable();
+            mvc.perform(get(path).param("name", "alice").session(session)).andExpect(status().isUnauthorized());
+            Assertions.assertTrue(session.isInvalid());
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.radusclifos.questlog.user.controller;
 
+import com.radusclifos.questlog.user.dto.ChangePasswordRequest;
 import com.radusclifos.questlog.user.dto.SaveFavoritesRequest;
 import com.radusclifos.questlog.user.dto.UpdateProfileRequest;
 import com.radusclifos.questlog.user.dto.UserResponse;
@@ -39,6 +40,12 @@ public class CurrentUserController {
     @PatchMapping
     public UserResponse update(Principal principal, @Valid @RequestBody UpdateProfileRequest request) {
         return users.update(principal, request);
+    }
+
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(Principal principal, @RequestBody ChangePasswordRequest request) {
+        users.changePassword(principal, request);
     }
 
     @PutMapping("/favorites")

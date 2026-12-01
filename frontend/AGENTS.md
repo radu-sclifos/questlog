@@ -35,9 +35,9 @@ conventions change, without turning them into an activity log.
 | --- | --- | --- |
 | Bootstrap | `src/app/app.config.ts` | Router, HTTP/interceptor, session initialization |
 | Shell | `src/app/app.html` | Main container, router outlet, global toasts |
-| Global navbar | `src/app/shared/navbar/` | Sticky top bar except on login; session menu with profile, library, and logout |
-| Navbar search | `src/app/shared/navbar/components/navbar-search/` | Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
-| Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, home redirect |
+| Global navbar | `src/app/shared/navbar/` | Sticky top bar except on login; session menu with profile, library, settings, and logout |
+| Navbar search | `src/app/shared/navbar/components/navbar-search/` | Signed-in users only. Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
+| Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, `/settings/profile`, home redirect |
 | Authentication | `src/app/features/auth/` | Login, session service, interceptor, guards |
 | Library | `src/app/features/entry/pages/entry-list/` | Search, pagination, UI permissions, refresh after CRUD |
 | Entry components | `src/app/features/entry/components/` | Filter header, expandable cards, editor/delete dialogs, status badge |
@@ -45,7 +45,8 @@ conventions change, without turning them into an activity log.
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
 | Entry models | `src/app/features/entry/models/` | DTOs, enums, labels, and result pages |
 | Profile | `src/app/features/profile/pages/profile/` | Public page, statistics, currently playing games, and favorites |
-| Profile components | `src/app/features/profile/components/` | Profile and favorites editor dialogs |
+| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default and Security at `?section=security` |
+| Profile components | `src/app/features/profile/components/` | Inline profile editor and favorites editor dialog |
 | Profile API | `src/app/features/profile/services/profile.service.ts` | Profile reads, avatar and favorites management |
 | Profile models and utilities | `src/app/features/profile/models/`, `src/app/features/profile/utils/` | Profile contract, avatar URLs, and initials |
 | Shared search | `src/app/shared/search/` | Filters, sorting, paginated criteria |
@@ -57,23 +58,28 @@ conventions change, without turning them into an activity log.
   `AuthService.user()?.username` matches the route parameter.
   This UI check does not replace backend authorization.
 - `/` redirects to the authenticated user's library or to `/login`.
-  `authGuard` exists but is not currently attached to routes.
+  `authGuard` protects game and company detail pages and profile settings and passes the requested URL
+  to login. Public library and profile routes also remain available to guests.
 - `AuthService` fetches `/api/me` at startup with a shared request and an 8-second
   timeout; it distinguishes anonymous sessions (401) from service unavailability.
   Login is form-urlencoded at `/api/auth/login`; logout uses `/api/auth/logout`.
 - The interceptor handles `/api/`: before each mutation it fetches a fresh token
   from `/api/auth/csrf`; `POST /api/entries/search` is excluded. It handles 401s
   with exceptions for `/api/auth/login`, `/api/me`, and public entry search. Do not replace this flow with JWT.
-- Login accepts `returnUrl` only with a `/list/` prefix; otherwise it opens the
-  user's library. The password is cleared after success.
+- Login accepts internal library, profile, profile settings, game and company detail routes as
+  `returnUrl`. For other destinations it opens the user's library. The password
+  is cleared after success.
+- Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
+  The form verifies the confirmation locally and clears all password fields on success.
 - Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.
   Filtering and sorting run on the backend; game names use `game.name`.
   `switchMap` replaces previous requests. The initial page is 0 and UI page size
   is 25; filter changes reset the page. Deleting the last item on a page triggers
   a request for the last valid page.
-- Library layout: Add a game appears beside Your library only for the owner;
-  no sidebar. Pagination is vertically sticky on desktop and fixed at the bottom
-  on mobile. `ResizeObserver` updates its height for centering.
+- Library layout: View profile opens the library owner's public profile.
+  Add a game appears beside it for the owner. Pagination is vertically sticky
+  on desktop and fixed at the bottom on mobile. `ResizeObserver` updates its
+  height for centering.
 - The editor and delete confirmation use native `<dialog>` elements
   (`showModal()` / `close()`). Repeated submissions and closing are blocked while saving/deleting.
 - Entries require a selected game and nonblank title text; rating is optional,
@@ -134,7 +140,7 @@ The card displays unlocked / total.
 
 ## Game detail page
 
-`features/games/pages/game-detail/` provides the public, lazy-loaded `/game/:id`
+`features/games/pages/game-detail/` provides the protected, lazy-loaded `/game/:id`
 route, using the internal ID and `GET /api/games/{id}`. The document title follows
 the game name. Invalid IDs and 404s show Game not found; other errors show a message
 without a manual retry control. Route changes cancel previous requests and scroll
@@ -148,7 +154,7 @@ recalculating on resize. Empty relation categories are omitted.
 
 `game-journey` is visible only to authenticated users and searches exclusively for
 the entry matching the session username and `game.id`, regardless of navigation
-origin. Loading and errors are separate from public game details, without a manual
+origin. Loading and errors are separate from the game details, without a manual
 retry control. It reuses `EntryEditorDialog` for editing or adding a preselected
 game through `openForGame`. After saving, it uses the returned entry directly;
 notes are not displayed in this section. `game-cover` handles the IGDB CDN and
@@ -164,7 +170,7 @@ button, or an outside click closes it. Related-game covers only navigate.
 
 ## Company detail page
 
-`features/companies/pages/company-detail/` provides the public, lazy-loaded
+`features/companies/pages/company-detail/` provides the protected, lazy-loaded
 `/company/:id` route. Game credits link to it by internal company ID. The page
 uses `GET /api/companies/{id}` for the logo, name, optional display-ready
 founding date and country, and ordered available roles. Missing founding dates

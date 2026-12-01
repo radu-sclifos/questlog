@@ -70,6 +70,42 @@ class EntrySearchControllerTests {
     }
 
     @Test
+    void acceptsSingleResultGameLookupAndAddsTheLibraryOwnerFilter() throws Exception {
+        mvc.perform(post("/entries/search").contentType("application/json").content("""
+                        {"username":"alice","pageSize":1,
+                         "filters":[{"field":"game.id","operator":"EQUAL","value":42}]}
+                        """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.size").value(1));
+        verify(repository).searchWithCriteria(argThat(criteria ->
+                criteria.hasFilter("game.id") && criteria.findFilters("user.id").getFirst().getValue().equals(10L)));
+    }
+
+    @Test
+    void preservesNotesPlaytimeAndOwnershipCriteria() throws Exception {
+        mvc.perform(post("/entries/search").contentType("application/json").content("""
+                        {"username":"alice","filters":[
+                          {"field":"notes","operator":"CONTAINS","value":"adventure"},
+                          {"field":"playtime","operator":"GREATER_THAN","value":10},
+                          {"field":"ownership","operator":"EQUAL","value":"OWN"}],
+                         "sorts":[{"field":"playtime","direction":"DESC"}]}
+                        """))
+                .andExpect(status().isOk());
+        verify(repository).searchWithCriteria(argThat(criteria -> criteria.hasSort("playtime")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"filters\":[{\"field\":\"user.id\",\"operator\":\"EQUAL\",\"value\":10}]}",
+            "{\"sorts\":[{\"field\":\"game.igdbId\",\"direction\":\"ASC\"}]}"
+    })
+    void rejectsFieldsOutsideTheLibraryContractBeforeLookingUpTheOwner(String body) throws Exception {
+        mvc.perform(post("/entries/search").contentType("application/json").content(withUsername(body)))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(users);
+        verify(repository, never()).searchWithCriteria(any());
+    }
+
+    @Test
     void preservesNullsLastForScoreSort() throws Exception {
         mvc.perform(post("/entries/search").contentType("application/json").content("""
                         {"username":"alice","sorts":[{"field":"score","direction":"DESC","nullsLast":true}]}

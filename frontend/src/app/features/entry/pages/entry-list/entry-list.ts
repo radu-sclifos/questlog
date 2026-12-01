@@ -1,7 +1,7 @@
 import { EntryListHeader } from '../../components/entry-list-header/entry-list-header';
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   catchError,
   combineLatest,
@@ -9,10 +9,13 @@ import {
   EMPTY,
   finalize,
   map,
+  of,
+  startWith,
   Subject,
   switchMap,
 } from 'rxjs';
 import { AuthService } from '../../../auth/services/auth.service';
+import { ProfileService } from '../../../profile/services/profile.service';
 import { EntryCard } from '../../components/entry-card/entry-card';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
 import { EntryDeleteDialog } from '../../components/entry-delete-dialog/entry-delete-dialog';
@@ -26,7 +29,7 @@ import { SearchCriteria } from '../../../../shared/search/search-criteria';
 
 @Component({
   selector: 'app-entry-list',
-  imports: [EntryListHeader, EntryCard, EntryEditorDialog, EntryDeleteDialog],
+  imports: [EntryListHeader, EntryCard, EntryEditorDialog, EntryDeleteDialog, RouterLink],
   host: { '[class.has-pagination]': 'hasPagination()' },
   templateUrl: './entry-list.html',
   styleUrl: './entry-list.scss',
@@ -36,6 +39,7 @@ export class EntryList {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  private readonly profileService = inject(ProfileService);
 
   private readonly searchRequested = new Subject<EntrySearchCriteria>();
   private currentCriteria?: EntrySearchCriteria;
@@ -51,6 +55,26 @@ export class EntryList {
   );
 
   protected readonly canEdit = computed(() => this.auth.user()?.username === this.username());
+  private readonly displayName = toSignal(
+    this.route.paramMap.pipe(
+      map((params) => params.get('username')),
+      distinctUntilChanged(),
+      switchMap((username) =>
+        username
+          ? this.profileService.get(username).pipe(
+              map((profile) => profile.displayName),
+              catchError(() => of(null)),
+              startWith(null),
+            )
+          : of(null),
+      ),
+    ),
+  );
+  protected readonly libraryTitle = computed(() => {
+    if (this.canEdit()) return 'Your library';
+    const displayName = this.displayName();
+    return displayName ? `${displayName}'s library` : 'Library';
+  });
 
   private readonly listStart = viewChild<ElementRef<HTMLElement>>('listStart');
   private readonly paginationControls = viewChild<ElementRef<HTMLElement>>('paginationControls');

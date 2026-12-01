@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +56,9 @@ class ProfileIntegrationTests {
 
     @Autowired
     EntityManager em;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
 
     MockMvc mvc;
 
@@ -109,31 +114,64 @@ class ProfileIntegrationTests {
     }
 
     @Test
-    void suggestionsSearchPublicNamesAndReturnOnlyPublicFields() throws Exception {
+    void changedPasswordIsPersistedAndUsedByLogin() throws Exception {
+        String oldPassword = "original-test-password";
+        String newPassword = "updated-test-password";
+        String username = "password-change-user";
+        var account = users.saveAndFlush(new User(username, "Password Change", passwordEncoder.encode(oldPassword)));
+
+        var login = mvc.perform(post("/auth/login").with(csrf()).param("username", username)
+                        .param("password", oldPassword))
+                .andExpect(status().isNoContent()).andReturn();
+        var session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mvc.perform(put("/me/password").session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"%s","newPassword":"%s"}
+                                """.formatted(oldPassword, newPassword)))
+                .andExpect(status().isNoContent());
+
+        // A profile update using the already loaded user must preserve the newly written hash.
+        account.rename("Updated Name");
+        em.flush();
+        em.clear();
+        var updated = users.findByUsername(username).orElseThrow();
+        assertEquals("Updated Name", updated.getDisplayName());
+        assertTrue(passwordEncoder.matches(newPassword, updated.getPasswordHash()));
+
+        mvc.perform(get("/me").session(session)).andExpect(status().isOk());
+        mvc.perform(post("/auth/login").with(csrf()).param("username", username).param("password", oldPassword))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/login").with(csrf()).param("username", username).param("password", newPassword))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void authenticatedSuggestionsSearchPublicNamesAndReturnOnlyPublicFields() throws Exception {
         users.save(new User("search-person", "Distinct Display", "hash"));
         var disabled = users.save(new User("disabled-owner", "Hidden owner", "hash"));
         disabled.disable();
         avatars.save(new UserAvatar(owner.getId(), new byte[]{1, 2}));
-        mvc.perform(get("/users/suggestions").param("name", "OWNER").param("limit", "1"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "OWNER").param("limit", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].username").value("profile-owner"))
                 .andExpect(jsonPath("$[0].avatarRevision").isString())
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist())
                 .andExpect(jsonPath("$[0].id").doesNotExist());
-        mvc.perform(get("/users/suggestions").param("name", "profile-"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "profile-"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
-        mvc.perform(get("/users/suggestions").param("name", "missing"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "missing"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "dIsTiNcT"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "dIsTiNcT"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].username").value("search-person"));
-        mvc.perform(get("/users/suggestions").param("name", "disabled"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "disabled"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "pro%"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "pro%"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/users/suggestions").param("name", "ow"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "ow"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/users/suggestions").param("name", "owner").param("limit", "100"))
+        mvc.perform(get("/users/suggestions").with(user("profile-owner")).param("name", "owner").param("limit", "100"))
                 .andExpect(status().isBadRequest());
     }
 

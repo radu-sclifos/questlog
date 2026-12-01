@@ -23,10 +23,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
 public class EntryService {
+
+    private static final Set<String> SEARCH_FILTER_FIELDS = Set.of(
+            "game.name", "game.id", "status", "score", "notes", "playtime", "ownership");
+    private static final Set<String> SEARCH_SORT_FIELDS = Set.of("status", "game.name", "score", "playtime");
 
     private final EntryRepository entryRepository;
     private final EntryMapper entryMapper;
@@ -47,6 +52,16 @@ public class EntryService {
         }
 
         entryRepository.validateCriteria(criteria);
+        for (var filter : criteria.getFilters()) {
+            if (!SEARCH_FILTER_FIELDS.contains(filter.getField())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Filter field is not allowed for library search");
+            }
+        }
+        for (var sort : criteria.getSorts()) {
+            if (!SEARCH_SORT_FIELDS.contains(sort.getField())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sort field is not allowed for library search");
+            }
+        }
 
         var userId = userService.find(criteria.getUsername()).getId();
         criteria.addFilter(new FilterCriteria("user.id", FilterOperator.EQUAL, userId));
