@@ -76,9 +76,10 @@ conventions change, without turning them into an activity log.
   `switchMap` replaces previous requests. The initial page is 0 and UI page size
   is 25; filter changes reset the page. Deleting the last item on a page triggers
   a request for the last valid page.
-- Library layout: Add a game appears beside Your library only for the owner;
-  no sidebar. Pagination is vertically sticky on desktop and fixed at the bottom
-  on mobile. `ResizeObserver` updates its height for centering.
+- Library layout: View profile opens the library owner's public profile.
+  Add a game appears beside it for the owner. Pagination is vertically sticky
+  on desktop and fixed at the bottom on mobile. `ResizeObserver` updates its
+  height for centering.
 - The editor and delete confirmation use native `<dialog>` elements
   (`showModal()` / `close()`). Repeated submissions and closing are blocked while saving/deleting.
 - Entries require a selected game and nonblank title text; rating is optional,
