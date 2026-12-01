@@ -39,9 +39,21 @@
       </div>
       <div class="profile-actions">
         @if (canEdit()) {
-          <a routerLink="/settings/profile" class="btn btn-outline btn-secondary btn-sm">Edit profile</a>
+          <a class="btn btn-dash btn-secondary" routerLink="/settings/profile">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="m15 5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15z" />
+            </svg>
+            Edit profile
+          </a>
         }
-        <a class="btn btn-primary btn-sm" [routerLink]="['/list', user.username]">View library</a>
+        <a class="btn btn-dash btn-accent" [routerLink]="['/list', user.username]">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          View library
+        </a>
       </div>
     </section>
 
