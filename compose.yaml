@@ -1,0 +1,68 @@
+services:
+  web:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${QUESTLOG_PORT:-8080}:8080"
+    networks:
+      - app
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/questlog
+      DB_USERNAME: questlog
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      IGDB_ENABLED: ${IGDB_ENABLED:-false}
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+      CATALOG_IMPORT_ON_STARTUP: ${CATALOG_IMPORT_ON_STARTUP:-false}
+      CATALOG_IMPORT_SCHEDULED: ${CATALOG_IMPORT_SCHEDULED:-false}
+    healthcheck:
+      # Spring returns 401 on this route until the caller signs in.
+      test: [CMD-SHELL, 'test "$$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/api/me)" = 401']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+    networks:
+      - app
+      - database
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: questlog
+      POSTGRES_USER: questlog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, questlog, -d, questlog]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - database
+    security_opt: [no-new-privileges:true]
+
+networks:
+  app:
+  database:
+    internal: true
+
+volumes:
+  postgres-data:

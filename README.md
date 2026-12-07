@@ -54,6 +54,15 @@ No external test database or IGDB credentials are needed.
 The backend CI workflow runs tests and packages the application on GitHub Actions.
 See [backend testing](backend/docs/TESTING.md) for setup, isolation and commands.
 
+## Run Locally with Docker Compose
+
+Start Docker with Linux containers. From the repository root, copy `.env.example`
+to `.env`, set `POSTGRES_PASSWORD` to a generated password, and run:
+
+```sh
+docker compose up --build --wait
+```
+
 ## Project Status
 
 The core features are implemented: catalog integration, authentication, personal libraries, public profiles, game and company detail pages, and game and user search.
