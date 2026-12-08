@@ -80,7 +80,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - The IGDB importer writes the catalog; there is no game-creation endpoint.
   Preserve internal IDs, shared associations, and personal data during upserts.
 - Import execution and recovery assume a single backend instance. The local guard
-  is not a distributed lock. Scheduling is opt-in and runs at 03:00 `Europe/Rome`.
+  is not a distributed lock. Scheduling is opt-in and defaults to Monday at 03:00
+  `Europe/Rome`. See [Catalog synchronization](docs/CATALOG_IMPORT.md).
 
 ## Configuration, schema, and verification
 

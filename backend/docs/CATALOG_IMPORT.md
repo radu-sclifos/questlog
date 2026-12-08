@@ -21,11 +21,15 @@ Deletion reconciliation has not been added. Genres and game types are refreshed
 before game pages in every execution; other reference metadata is refreshed when
 an imported game is written. There is no separate dictionary synchronization job.
 
-Set `CATALOG_IMPORT_SCHEDULED=true` and `IGDB_ENABLED=true` to synchronize daily
-at 03:00 in `Europe/Rome` (including daylight saving time). The application must
-remain running; missed executions while it is stopped are not recovered.
+Set `CATALOG_IMPORT_SCHEDULED=true` and `IGDB_ENABLED=true` to enable scheduling.
+With `CATALOG_IMPORT_CRON` omitted, synchronization runs every Monday at 03:00
+in `Europe/Rome` (including daylight saving time). To change the schedule, set a
+six-field Spring cron expression in the Compose `.env` file, for example
+`CATALOG_IMPORT_CRON="0 0 3 * * MON,THU"` for Mondays and Thursdays at 03:00.
+Compose passes the value to the backend when it creates the container.
+The application must remain running for a scheduled run to start.
 Scheduling is disabled by default and independent of `CATALOG_IMPORT_ON_STARTUP`.
-Nightly runs use `CATALOG_IMPORT_PAGE_SIZE` and always have unlimited pages,
+Scheduled runs use `CATALOG_IMPORT_PAGE_SIZE` and always have unlimited pages,
 ignoring the startup/test `CATALOG_IMPORT_MAX_PAGES` limit. They reuse the same
 incremental history and concurrency guard as startup imports. Failures are logged;
 the next scheduled run retries from the last successful synchronization.

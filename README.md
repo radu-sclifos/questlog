@@ -34,7 +34,7 @@ Full dependency versions are defined in `frontend/package.json`, `frontend/packa
 
 ## Technical Highlights
 
-- **A monolithic backend with integrated batch processing.** REST APIs and Spring Batch jobs share one Spring Boot application and PostgreSQL database, simplifying deployment and data management for the project's scope. Catalog synchronization runs at 03:00 Europe/Rome to reduce contention during expected quieter hours. API and batch workloads share runtime resources and releases, a tradeoff accepted for the expected workload.
+- **A monolithic backend with integrated batch processing.** REST APIs and Spring Batch jobs share one Spring Boot application and PostgreSQL database, simplifying deployment and data management for the project's scope. When enabled, catalog synchronization defaults to Mondays at 03:00 Europe/Rome. API and batch workloads share runtime resources and releases, a tradeoff accepted for the expected workload.
 
 - **Local catalog synchronized with IGDB.** Following [IGDB's recommendation](https://api-docs.igdb.com/), QuestLog imports the game data it uses into PostgreSQL, subject to its catalog filters. Searches and game metadata are served locally, with scheduled updates and import recovery support; cover images remain on IGDB's CDN.
 

@@ -27,6 +27,7 @@ services:
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       CATALOG_IMPORT_ON_STARTUP: ${CATALOG_IMPORT_ON_STARTUP:-false}
       CATALOG_IMPORT_SCHEDULED: ${CATALOG_IMPORT_SCHEDULED:-false}
+      CATALOG_IMPORT_CRON:
     healthcheck:
       # Spring returns 401 on this route until the caller signs in.
       test: [CMD-SHELL, 'test "$$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/api/me)" = 401']

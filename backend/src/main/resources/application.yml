@@ -35,6 +35,7 @@ questlog:
   catalog-import:
     on-startup: ${CATALOG_IMPORT_ON_STARTUP:false}
     scheduled: ${CATALOG_IMPORT_SCHEDULED:false}
+    cron: "${CATALOG_IMPORT_CRON:0 0 3 * * MON}"
     page-size: ${CATALOG_IMPORT_PAGE_SIZE:}
     # Limit for test purposes, 0 processes all matching pages
     max-pages: ${CATALOG_IMPORT_MAX_PAGES:0}

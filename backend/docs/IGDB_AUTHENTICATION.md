@@ -6,9 +6,9 @@ official Batch metadata tables and sequences. Boot schema initialization is
 disabled so Flyway is the sole schema owner.
 
 The catalog synchronization job is documented in [CATALOG_IMPORT.md](CATALOG_IMPORT.md).
-Its opt-in scheduler runs at 03:00 Europe/Rome when CATALOG_IMPORT_SCHEDULED=true
-and IGDB_ENABLED=true. Scheduling is disabled by default and independent of the
-explicit startup runner. spring.batch.job.enabled=false prevents Boot from
+Set `CATALOG_IMPORT_SCHEDULED=true` and `IGDB_ENABLED=true` to enable the scheduler.
+The scheduler runs independently of the explicit startup runner.
+`spring.batch.job.enabled=false` prevents Boot from
 launching jobs implicitly; it does not disable either explicit launch mechanism.
 No @EnableBatchProcessing is needed: Boot configures the
 infrastructure through spring-boot-starter-batch-jdbc.
