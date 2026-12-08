@@ -127,6 +127,30 @@ Run the remaining release checks against the release candidate:
 
 **Enable the login rule before enabling the public tunnel route.** Serve Angular and `/api` on the same domain. Use the `index.html` fallback only for Angular routes and preserve the API prefix and HTTP responses. Keep Spring and PostgreSQL on loopback or an internal container network, block direct inbound Internet traffic at the firewall, and keep a restorable database backup on another device.
 
+Run the production override under the `questlog` rootless Docker account, from
+the existing Compose project directory. Verify that `172.30.54.0/28` and
+`172.30.55.0/29` are available on the host. Nginx listens only on the tunnel
+network and accepts only `cloudflared`. On its separate app network it connects
+to Spring from the static address configured as the trusted proxy. The override
+removes the web port mapping and enables secure session cookies.
+
+Validate the merged file and start the application services:
+
+```bash
+docker compose -f compose.yaml -f compose.cloudflare.yaml --profile tunnel config --quiet
+docker compose -f compose.yaml -f compose.cloudflare.yaml up --build --wait web
+```
+
+If the existing app network was created with different IPAM settings, stop the
+same Compose project with `docker compose down` before starting the override.
+Keep its named PostgreSQL volume. Once the login rule is ready, add
+`CLOUDFLARED_TUNNEL_TOKEN` to the server's private `.env`, configure the public
+hostname with service URL `http://web:8080`, and start the connector:
+
+```bash
+docker compose -f compose.yaml -f compose.cloudflare.yaml --profile tunnel up -d cloudflared
+```
+
 On the HTTPS domain, verify login, logout, and the `Secure`, `HttpOnly`, and
 `SameSite=Lax` session cookie attributes. For the first release, limit CDN
 caching to static assets. Run the tunnel checks in step 4 and open shared

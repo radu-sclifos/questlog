@@ -1,0 +1,48 @@
+services:
+  web:
+    ports: !reset []
+    volumes:
+      - ./frontend/nginx-cloudflare.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      app:
+        ipv4_address: 172.30.54.2
+      tunnel:
+        ipv4_address: 172.30.55.2
+
+  backend:
+    environment:
+      QUESTLOG_TRUSTED_PROXY_ADDRESS: 172.30.54.2
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: lax
+
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0
+    command: [tunnel, --no-autoupdate, --edge-ip-version, "4", run]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARED_TUNNEL_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_started
+    networks:
+      tunnel:
+        ipv4_address: 172.30.55.3
+      tunnel-egress:
+        gw_priority: 1
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.30.54.0/28
+          ip_range: 172.30.54.8/29
+  tunnel:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.55.0/29
+  tunnel-egress:
