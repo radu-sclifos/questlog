@@ -5,7 +5,7 @@ Source code takes precedence over this guide: inspect relevant files before edit
 
 ## Architecture and conventions
 
-- Java 25, Spring Boot 4.1.2, Spring MVC, Spring Security, Spring Data JPA,
+- Java 25, Spring Boot 4.2.0, Spring MVC, Spring Security, Spring Data JPA,
   PostgreSQL, Flyway, and Spring Batch. See `pom.xml` for versions.
 - A monolith with APIs and IGDB imports in the same application and database.
   Packages are organized by feature, with controllers, services, repositories, DTOs, and mappers.

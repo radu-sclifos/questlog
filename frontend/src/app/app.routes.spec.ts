@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -11,7 +11,7 @@ import { AuthService, UserProfile } from './features/auth/services/auth.service'
 import { ProfileSettings } from './features/profile/pages/profile-settings/profile-settings';
 import { ProfileService } from './features/profile/services/profile.service';
 
-@Component({ template: '' })
+@Component({ changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class Page {}
 
 describe('Route access and login redirects', () => {

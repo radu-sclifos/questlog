@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
     <groupId>com.radusclifos</groupId>
@@ -28,6 +28,8 @@
     </scm>
     <properties>
         <java.version>25</java.version>
+        <!-- Spring Boot 4.2.0 manages 11.0.27; 11.0.29 includes Apache security fixes. -->
+        <tomcat.version>11.0.29</tomcat.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <jacoco.version>0.8.16</jacoco.version>
     </properties>

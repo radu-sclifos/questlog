@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -14,7 +15,7 @@ import { GameSuggestion } from '../../../games/models/game-suggestion';
 import { ToastService } from '../../../../shared/toast/toast.service';
 import { ProfileService } from '../../services/profile.service';
 
-@Component({ selector: 'app-favorites-editor', templateUrl: './favorites-editor.html' })
+@Component({ changeDetection: ChangeDetectionStrategy.Eager, selector: 'app-favorites-editor', templateUrl: './favorites-editor.html' })
 export class FavoritesEditor {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

@@ -1,8 +1,9 @@
 import { NgTemplateOutlet, ViewportScroller } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-logo',
   imports: [NgTemplateOutlet],
   templateUrl: './logo.html',

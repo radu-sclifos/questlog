@@ -1,9 +1,10 @@
-import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { finalize } from 'rxjs';
 import { Entry } from '../../models/entry';
 import { EntryService } from '../../services/entry.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-delete-dialog',
   templateUrl: './entry-delete-dialog.html',
 })

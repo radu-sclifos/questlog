@@ -20,9 +20,9 @@ Built as a personal portfolio project, it combines an Angular frontend, a Spring
 
 | Area | Technologies |
 | --- | --- |
-| Frontend | Angular 21.2, TypeScript, RxJS, Reactive Forms |
+| Frontend | Angular 22.3, TypeScript, RxJS, Reactive Forms |
 | UI | Tailwind CSS 4, daisyUI 5, SCSS |
-| Backend | Java 25, Spring Boot 4.1.2, Spring Web MVC |
+| Backend | Java 25, Spring Boot 4.2.0, Spring Web MVC |
 | Authentication | Spring Security, session-based authentication, CSRF protection |
 | Catalog integration | IGDB API, Twitch app authentication, Spring Batch |
 | Persistence | Spring Data JPA, PostgreSQL |

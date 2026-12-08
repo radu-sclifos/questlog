@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
@@ -19,6 +20,7 @@ import { NavbarSearch } from './components/navbar-search/navbar-search';
 import { ToastService } from '../toast/toast.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-navbar',
   imports: [Logo, RouterLink, NavbarSearch],
   templateUrl: './navbar.html',

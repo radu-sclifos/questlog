@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   afterRenderEffect,
   Component,
   computed,
@@ -16,6 +17,7 @@ interface TextLink {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: '[app-expandable-text]',
   imports: [RouterLink],
   templateUrl: './expandable-text.html',

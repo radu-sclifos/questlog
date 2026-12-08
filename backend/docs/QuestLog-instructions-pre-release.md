@@ -75,7 +75,7 @@ proxy connection (`questlog.public-read-rate-limit.trusted-proxy-address`).
 Configure the reverse proxy's API listener to accept traffic only from
 `cloudflared` and pass through its `CF-Connecting-IP` value. Restrict
 access to Spring so other clients cannot connect from the trusted proxy address.
-Keep `server.forward-headers-strategy=none` so the limiter checks the socket peer.
+Keep `server.request.header.forwarded.strategy=none` so the limiter checks the socket peer.
 
 ### 3.3 Queries
 

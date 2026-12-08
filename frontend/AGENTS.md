@@ -17,7 +17,7 @@ conventions change, without turning them into an activity log.
 
 ## Stack and observed conventions
 
-- Angular 21.2, TypeScript 5.9, RxJS 7.8; standalone components, no NgModules.
+- Angular 22.3, TypeScript 6.0, RxJS 7.8; standalone components, no NgModules.
 - Component filenames omit the `.component` suffix: `entry-card.ts/.html/.scss`.
 - Dependency injection with `inject()`; local state with `signal()` and derived
   state with `computed()`; communication with `input()` / `output()`, references with `viewChild()`.

@@ -11,7 +11,7 @@ public class PostgresTestConfiguration {
     // Pin the same PostgreSQL major locally and in CI.
     // The infrastructure test intentionally owns a separate, fresh database.
     public static PostgreSQLContainer newContainer() {
-        return new PostgreSQLContainer("postgres:17.7-alpine");
+        return new PostgreSQLContainer("postgres:17.12-alpine");
     }
 
     @Bean

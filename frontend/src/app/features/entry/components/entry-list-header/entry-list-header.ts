@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output } from '@angular/core';
+import { Component, effect, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
 import { filter, of, switchMap, timer } from 'rxjs';
@@ -9,6 +9,7 @@ import { SortDirection } from '../../../../shared/search/sort-criteria';
 import { FilterOperator } from '../../../../shared/search/filter-criteria';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-list-header',
   imports: [ReactiveFormsModule],
   templateUrl: './entry-list-header.html',

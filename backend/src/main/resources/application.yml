@@ -1,6 +1,9 @@
 server:
-  # The rate limiter identifies the trusted proxy using the actual socket peer.
-  forward-headers-strategy: none
+  request:
+    header:
+      forwarded:
+        # The rate limiter identifies the trusted proxy using the actual socket peer.
+        strategy: none
   servlet:
     context-path: /api
 

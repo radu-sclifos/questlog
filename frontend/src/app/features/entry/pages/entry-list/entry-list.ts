@@ -1,5 +1,5 @@
 import { EntryListHeader } from '../../components/entry-list-header/entry-list-header';
-import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -28,6 +28,7 @@ import { EntrySearchCriteria } from '../../models/entry-search-criteria';
 import { SearchCriteria } from '../../../../shared/search/search-criteria';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-list',
   imports: [EntryListHeader, EntryCard, EntryEditorDialog, EntryDeleteDialog, RouterLink],
   host: { '[class.has-pagination]': 'hasPagination()' },
