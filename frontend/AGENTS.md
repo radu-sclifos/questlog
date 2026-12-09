@@ -39,7 +39,7 @@ conventions change, without turning them into an activity log.
 | Navbar search | `src/app/shared/navbar/components/navbar-search/` | Signed-in users only. Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
 | Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, `/settings/profile`, home redirect |
 | Authentication | `src/app/features/auth/` | Login, session service, interceptor, guards |
-| Library | `src/app/features/entry/pages/entry-list/` | Search, pagination, UI permissions, refresh after CRUD |
+| Library | `src/app/features/entry/pages/entry-list/` | Search, infinite scroll, UI permissions, refresh after CRUD |
 | Entry components | `src/app/features/entry/components/` | Filter header, expandable cards, editor/delete dialogs, status badge |
 | Entry API | `src/app/features/entry/services/entry.service.ts` | Search and CRUD |
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
@@ -77,13 +77,11 @@ conventions change, without turning them into an activity log.
   with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
   them. Groups that only matched via add-ons open automatically. One add-on's
   details can be open at a time across the library.
-  `switchMap` replaces previous requests. The initial page is 0 and UI page size
-  is 25; filter changes reset the page. Deleting the last item on a page triggers
-  a request for the last valid page.
+  `switchMap` replaces previous requests. The UI appends 25 top-level groups at a time
+  as the bottom control nears the viewport. Changing search criteria resets the
+  list to page 0. After CRUD, the UI refreshes the loaded range from page 0.
 - Library layout: View profile opens the library owner's public profile.
-  Add a game appears beside it for the owner. Pagination is vertically sticky
-  on desktop and fixed at the bottom on mobile. `ResizeObserver` updates its
-  height for centering.
+  Add a game appears beside it for the owner.
 - The editor and delete confirmation use native `<dialog>` elements
   (`showModal()` / `close()`). Repeated submissions and closing are blocked while saving/deleting.
 - Entries require a selected game and nonblank title text; rating is optional,
