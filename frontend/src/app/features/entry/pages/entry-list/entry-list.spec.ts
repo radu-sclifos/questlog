@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ProfileService } from '../../../profile/services/profile.service';
 import { EntryDeleteDialog } from '../../components/entry-delete-dialog/entry-delete-dialog';
+import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
 import { EntryStatus } from '../../models/entry';
 import { LibraryPage } from '../../models/library-page';
 import { EntryList } from './entry-list';
@@ -18,7 +19,7 @@ function libraryPage(page: number, totalPages: number, id: number): LibraryPage 
     page,
     size: 25,
     totalPages,
-    totalElements: totalPages,
+    totalElements: (totalPages - 1) * 25 + 1,
     items: [{
       entry: {
         id,
@@ -36,6 +37,19 @@ function libraryPage(page: number, totalPages: number, id: number): LibraryPage 
       addOnCount: 0,
       addOns: null,
     }],
+  };
+}
+
+function completePage(page: number, size: number, totalElements: number): LibraryPage {
+  const offset = page * size;
+  return {
+    page,
+    size,
+    totalPages: Math.ceil(totalElements / size),
+    totalElements,
+    items: Array.from({ length: Math.min(size, totalElements - offset) }, (_, index) =>
+      libraryPage(0, 1, offset + index + 1).items[0],
+    ),
   };
 }
 
@@ -66,8 +80,9 @@ async function openLibrary() {
     http,
     root,
     intersect: () => intersect(),
-    requestPage: (pageNumber: number) => http.expectOne((request) =>
-      request.url === '/api/entries/library/search' && request.body.pageNumber === pageNumber,
+    requestPage: (pageNumber: number, pageSize = 25) => http.expectOne((request) =>
+      request.url === '/api/entries/library/search' && request.body.pageNumber === pageNumber &&
+      request.body.pageSize === pageSize,
     ),
   };
 }
@@ -146,7 +161,7 @@ describe('EntryList infinite scroll', () => {
     http.verify();
   });
 
-  it('refreshes the loaded range after deletion and stops at the new last page', async () => {
+  it('refreshes three loaded pages in one request and anchors the remaining cards after deletion', async () => {
     const { harness, http, root, intersect, requestPage } = await openLibrary();
     requestPage(0).flush(libraryPage(0, 3, 1));
     await harness.fixture.whenStable();
@@ -158,15 +173,58 @@ describe('EntryList infinite scroll', () => {
     requestPage(2).flush(lastPage);
     await harness.fixture.whenStable();
 
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(800);
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    const anchor = root.querySelector<HTMLElement>('[data-library-entry-id="2"]')!;
+    vi.spyOn(root.querySelector<HTMLElement>('[data-library-entry-id="1"]')!, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, -200, 300, 100));
+    vi.spyOn(anchor, 'getBoundingClientRect')
+      .mockReturnValueOnce(new DOMRect(0, 60, 300, 100))
+      .mockReturnValue(new DOMRect(0, 20, 300, 100));
+
     const dialog: EntryDeleteDialog = harness.routeDebugElement!
       .query(By.directive(EntryDeleteDialog)).componentInstance;
     dialog.deletedEntry.emit(lastPage.items[0].entry);
-    requestPage(0).flush(libraryPage(0, 2, 1));
-    requestPage(1).flush(libraryPage(1, 2, 2));
+    requestPage(0, 75).flush({
+      page: 0,
+      size: 75,
+      totalPages: 1,
+      totalElements: 26,
+      items: [libraryPage(0, 1, 1).items[0], libraryPage(0, 1, 2).items[0]],
+    });
     await harness.fixture.whenStable();
 
     expect(root.querySelectorAll('app-entry-card')).toHaveLength(2);
     expect(root.querySelector('#entry-details-3')).toBeNull();
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: -40, behavior: 'instant' });
+    http.verify();
+  });
+
+  it('refreshes long libraries in blocks of 100 and resumes at the next 25-group page', async () => {
+    const { harness, http, root, intersect, requestPage } = await openLibrary();
+    const total = 160;
+    for (let page = 0; page < 5; page++) {
+      requestPage(page).flush(completePage(page, 25, total));
+      await harness.fixture.whenStable();
+      if (page < 4) {
+        intersect();
+      }
+    }
+
+    const dialog: EntryEditorDialog = harness.routeDebugElement!
+      .query(By.directive(EntryEditorDialog)).componentInstance;
+    dialog.savedEntry.emit(libraryPage(0, 1, 101).items[0].entry);
+    requestPage(0, 100).flush(completePage(0, 100, total));
+    requestPage(1, 100).flush(completePage(1, 100, total));
+    await harness.fixture.whenStable();
+    expect(root.querySelectorAll('app-entry-card')).toHaveLength(125);
+    expect(root.querySelector('[data-library-entry-id="126"]')).toBeNull();
+
+    intersect();
+    requestPage(5).flush(completePage(5, 25, total));
+    await harness.fixture.whenStable();
+    expect(root.querySelectorAll('app-entry-card')).toHaveLength(150);
+    expect(root.querySelector('[data-library-entry-id="126"]')).toBeTruthy();
     http.verify();
   });
 });

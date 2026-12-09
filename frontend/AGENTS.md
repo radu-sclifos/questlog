@@ -79,7 +79,8 @@ conventions change, without turning them into an activity log.
   details can be open at a time across the library.
   `switchMap` replaces previous requests. The UI appends 25 top-level groups at a time
   as the bottom control nears the viewport. Changing search criteria resets the
-  list to page 0. After CRUD, the UI refreshes the loaded range from page 0.
+  list to page 0. After CRUD, the UI refreshes the loaded range in requests of
+  up to 100 groups and anchors scroll to a nearby surviving card.
 - Library layout: View profile opens the library owner's public profile.
   Add a game appears beside it for the owner.
 - The editor and delete confirmation use native `<dialog>` elements

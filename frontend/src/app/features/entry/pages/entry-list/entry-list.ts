@@ -1,5 +1,8 @@
 import { EntryListHeader } from '../../components/entry-list-header/entry-list-header';
-import { Component, computed, effect, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import {
+  afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef,
+  inject, Injector, signal, viewChild,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -32,7 +35,7 @@ import { SearchCriteria } from '../../../../shared/search/search-criteria';
 interface LibraryRequest {
   criteria: EntrySearchCriteria;
   fromPage: number;
-  throughPage: number;
+  refresh?: { limit: number; changedEntryId: number };
 }
 
 @Component({
@@ -48,10 +51,12 @@ export class EntryList {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly profileService = inject(ProfileService);
+  private readonly injector = inject(Injector);
 
   private readonly searchRequested = new Subject<LibraryRequest>();
   private currentCriteria?: EntrySearchCriteria;
   private readonly defaultPageSize = 25;
+  private readonly maxRefreshPageSize = 100;
   private readonly editorDialog = viewChild.required<EntryEditorDialog>('editorDialog');
   private editingEntry = false;
 
@@ -92,6 +97,7 @@ export class EntryList {
   });
 
   private readonly listStart = viewChild<ElementRef<HTMLElement>>('listStart');
+  private readonly libraryItems = viewChild<ElementRef<HTMLElement>>('libraryItems');
   private readonly loadMoreButton = viewChild<ElementRef<HTMLButtonElement>>('loadMoreButton');
 
   constructor() {
@@ -118,14 +124,17 @@ export class EntryList {
           this.failedRequest.set(null);
           this.loading.set(true);
 
+          const pageSize = request.refresh
+            ? Math.min(request.refresh.limit, this.maxRefreshPageSize)
+            : this.defaultPageSize;
           const fetchPage = (pageNumber: number) => this.entryService.searchLibrary(
-            Object.assign(new EntrySearchCriteria(request.criteria.username), request.criteria, { pageNumber }),
+            Object.assign(new EntrySearchCriteria(request.criteria.username), request.criteria, { pageNumber, pageSize }),
           );
 
           return fetchPage(request.fromPage).pipe(
             expand((page) => {
               const nextPage = page.page + 1;
-              return nextPage <= request.throughPage && nextPage < page.totalPages
+              return request.refresh && nextPage * pageSize < request.refresh.limit && nextPage < page.totalPages
                 ? fetchPage(nextPage)
                 : EMPTY;
             }),
@@ -145,12 +154,25 @@ export class EntryList {
         const lastPage = pages[pages.length - 1];
         const previousItems = request.fromPage > 0 ? this.page()?.items ?? [] : [];
         const items = new Map(previousItems.map((group) => [group.entry.id, group]));
-        for (const page of pages) {
-          for (const group of page.items) {
-            items.set(group.entry.id, group);
-          }
+        const fetchedItems = pages.flatMap((page) => page.items);
+        // A final 100-item refresh page can extend past the already loaded range.
+        for (const group of fetchedItems.slice(0, request.refresh?.limit)) {
+          items.set(group.entry.id, group);
         }
-        this.result.set({ page: { ...lastPage, items: [...items.values()] }, criteria: request.criteria });
+        const totalPages = Math.ceil(lastPage.totalElements / this.defaultPageSize);
+        const page: LibraryPage = {
+          items: [...items.values()],
+          page: request.refresh
+            ? Math.min(request.refresh.limit / this.defaultPageSize, Math.max(totalPages, 1)) - 1
+            : lastPage.page,
+          size: this.defaultPageSize,
+          totalElements: lastPage.totalElements,
+          totalPages,
+        };
+        if (request.refresh) {
+          this.preserveScroll(page, request.refresh.changedEntryId);
+        }
+        this.result.set({ page, criteria: request.criteria });
       });
 
     combineLatest([this.route.paramMap, this.route.queryParamMap])
@@ -191,7 +213,7 @@ export class EntryList {
       pageNumber: 0,
       pageSize: this.defaultPageSize,
     });
-    this.reloadLibrary();
+    this.searchRequested.next({ criteria: this.currentCriteria, fromPage: 0 });
   }
 
   protected addEntry(): void {
@@ -204,13 +226,13 @@ export class EntryList {
     this.editorDialog().open(entry);
   }
 
-  protected onEntrySaved(): void {
+  protected onEntrySaved(entry: Entry): void {
     if (this.editingEntry) {
       this.toast.success('Game updated.');
     } else {
       this.toast.success('Game added.');
     }
-    this.reloadLibrary();
+    this.reloadLibrary(entry.id);
   }
 
   protected onEntryDeleted(entry: Entry): void {
@@ -218,15 +240,15 @@ export class EntryList {
       this.expandedAddOnId.set(null);
     }
     this.toast.success('Game deleted.');
-    this.reloadLibrary();
+    this.reloadLibrary(entry.id);
   }
 
-  private reloadLibrary(): void {
+  private reloadLibrary(changedEntryId: number): void {
     if (this.currentCriteria) {
       this.searchRequested.next({
         criteria: this.currentCriteria,
         fromPage: 0,
-        throughPage: this.page()?.page ?? 0,
+        refresh: { limit: ((this.page()?.page ?? 0) + 1) * this.defaultPageSize, changedEntryId },
       });
     }
   }
@@ -237,7 +259,36 @@ export class EntryList {
       return;
     }
     const nextPage = result.page.page + 1;
-    this.searchRequested.next({ criteria: result.criteria, fromPage: nextPage, throughPage: nextPage });
+    this.searchRequested.next({ criteria: result.criteria, fromPage: nextPage });
+  }
+
+  private preserveScroll(page: LibraryPage, changedEntryId: number): void {
+    const list = this.libraryItems()?.nativeElement;
+    const viewport = list?.ownerDocument.defaultView;
+    if (!list || !viewport || viewport.scrollY === 0) {
+      return;
+    }
+
+    const remaining = new Set(page.items.map(({ entry }) => String(entry.id)));
+    const changedGroup = list.querySelector(`#entry-details-${changedEntryId}`)?.closest('app-library-group');
+    for (const card of list.querySelectorAll<HTMLElement>('[data-library-entry-id]')) {
+      if (card === changedGroup || !remaining.has(card.dataset['libraryEntryId'] ?? '')) {
+        continue;
+      }
+      const { top, bottom } = card.getBoundingClientRect();
+      if (bottom <= 0) {
+        continue;
+      }
+      afterNextRender(() => {
+        if (this.page() === page && card.isConnected) {
+          const delta = card.getBoundingClientRect().top - top;
+          if (delta) {
+            viewport.scrollBy({ top: delta, behavior: 'instant' });
+          }
+        }
+      }, { injector: this.injector });
+      return;
+    }
   }
 
   protected retry(): void {

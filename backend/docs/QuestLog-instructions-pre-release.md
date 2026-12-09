@@ -50,7 +50,7 @@ starts with the first request and lasts 60 seconds by default (`window-seconds`)
 
 | Operation | Property | Default requests per IP per window |
 | --- | --- | ---: |
-| Library search | `library-requests` | 30 |
+| Library search | `library-requests` | 40 |
 | Public profile | `profile-requests` | 20 |
 | Avatar | `avatar-requests` | 60 |
 | CSRF token | `csrf-requests` | 30 |

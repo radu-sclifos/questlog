@@ -1,4 +1,4 @@
-<app-entry-editor-dialog #editorDialog (savedEntry)="onEntrySaved()" />
+<app-entry-editor-dialog #editorDialog (savedEntry)="onEntrySaved($event)" />
 <app-entry-delete-dialog #deleteDialog (deletedEntry)="onEntryDeleted($event)" />
 
 <div class="mx-auto max-w-5xl">
@@ -55,9 +55,10 @@
         the filters.</p>
     }
 
-    <div class="flex min-w-0 flex-col gap-2.5">
+    <div #libraryItems class="flex min-w-0 flex-col gap-2.5">
       @for (group of library.page.items; track group.entry.id) {
         <app-library-group
+          [attr.data-library-entry-id]="group.entry.id"
           [group]="group"
           [criteria]="library.criteria"
           [canEdit]="canEdit()"
