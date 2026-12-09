@@ -8,6 +8,7 @@ import com.radusclifos.questlog.game.Game;
 import com.radusclifos.questlog.game.GameType;
 import com.radusclifos.questlog.game.Genre;
 import com.radusclifos.questlog.game.Platform;
+import com.radusclifos.questlog.game.dto.GameSuggestion;
 import com.radusclifos.questlog.game.repository.GameRepository;
 import com.radusclifos.questlog.support.PostgresTest;
 import com.radusclifos.questlog.user.User;
@@ -16,6 +17,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -111,20 +113,25 @@ class CriteriaSearchIntegrationTests {
     }
 
     @Test
-    void nameSuggestionsMatchSubstringsIgnoreCaseAndEscapeWildcards() {
-        games.save(new Game("Hollow Knight", null));
-        games.save(new Game("The hOLLow", null));
+    void nameSuggestionsRankExactThenPrefixThenSubstringBeforeApplyingLimit() {
+        for (String name : List.of("Doom II", "Catacombs of Doom", "Doom", "A New Doom", "Doom 3",
+                "Beyond Doom", "Dark Doom", "Brutal Doom")) {
+            games.save(new Game(name, null));
+        }
         games.save(new Game("Unrelated", null));
+        assertEquals(List.of("Doom", "Doom 3", "Doom II", "A New Doom", "Beyond Doom"),
+                games.findSuggestionsByName("dOoM", PageRequest.of(0, 5)).stream()
+                        .map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void nameSuggestionsTreatWildcardsLiterally() {
+        games.save(new Game("100xComplete", null));
         var literal = games.saveAndFlush(new Game("100%_Complete", null));
-        var sort = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
-        var page = org.springframework.data.domain.PageRequest.of(0, 10, sort);
-        assertEquals(List.of("Hollow Knight", "The hOLLow"),
-                games.findByNameContainingIgnoreCase("hOLL", page).stream().map(com.radusclifos.questlog.game.dto.GameSuggestion::name).toList());
-        assertEquals(1, games.findByNameContainingIgnoreCase("holl",
-                org.springframework.data.domain.PageRequest.of(0, 1, sort)).size());
-        assertEquals(List.of(literal.getId()), games.findByNameContainingIgnoreCase("%_", page)
-                .stream().map(com.radusclifos.questlog.game.dto.GameSuggestion::id).toList());
-        assertTrue(games.findByNameContainingIgnoreCase("not present", page).isEmpty());
+        var page = PageRequest.of(0, 10);
+        assertEquals(List.of(literal.getId()), games.findSuggestionsByName("%_", page)
+                .stream().map(GameSuggestion::id).toList());
+        assertTrue(games.findSuggestionsByName("not present", page).isEmpty());
     }
 
     private Entry entry(User user, String title, Double score, EntryStatus status) {

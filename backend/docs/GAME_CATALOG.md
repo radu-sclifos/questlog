@@ -101,8 +101,10 @@ totalElements and totalPages. Search fields use entity names (name, genres.id,
 series.id). Response items use name rather than the previous title field.
 GET /games/suggestions?name=Holl&limit=10 returns a list of suggestions containing the
 text anywhere in the name, ignoring case. Names are trimmed and must not be blank;
-limit defaults to 10 and must be at least 1. Results are sorted by name and
-ID without a total count. Wildcards in the supplied name are treated literally.
+limit defaults to 10 and must be at least 1. Exact matches come first, followed by
+prefix matches and then other substring matches. Within each group, results are
+ordered by name (ignoring case) and ID before the limit applies. The response has
+no total count. Wildcards in the supplied name are treated literally.
 
 ## Game responses
 

@@ -14,7 +14,19 @@ import java.util.Optional;
 
 public interface GameRepository extends SearchRepository<Game, Long> {
 
-    List<GameSuggestion> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    @Query("""
+            select new com.radusclifos.questlog.game.dto.GameSuggestion(
+                g.id, g.name, g.coverImageId, g.firstReleaseDate
+            )
+            from Game g
+            where locate(upper(:name), upper(g.name)) > 0
+            order by case
+                when upper(g.name) = upper(:name) then 0
+                when locate(upper(:name), upper(g.name)) = 1 then 1
+                else 2
+            end, lower(g.name), g.id
+            """)
+    List<GameSuggestion> findSuggestionsByName(String name, Pageable pageable);
 
     // Select only the fields needed by the platform picker.
     @Query("""

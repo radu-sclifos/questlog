@@ -80,18 +80,18 @@ class GameControllerTests {
     void suggestsGamesByNameWithABoundedResultList() throws Exception {
         var game = new Game("Hollow Knight", "co_example");
         ReflectionTestUtils.setField(game, "id", 1L);
-        when(repository.findByNameContainingIgnoreCase(eq("Holl"), any())).thenReturn(List.of(new GameSuggestion(1L, "Hollow Knight", null, null)));
+        when(repository.findSuggestionsByName(eq("Holl"), any()))
+                .thenReturn(List.of(new GameSuggestion(1L, "Hollow Knight", null, null)));
         mvc.perform(get("/games/suggestions").param("name", " Holl "))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1))
                 .andExpect(jsonPath("$[0].name").value("Hollow Knight"))
                 .andExpect(jsonPath("$[0].coverImageId").doesNotExist())
                 .andExpect(jsonPath("$[0].title").doesNotExist());
-        verify(repository).findByNameContainingIgnoreCase(eq("Holl"), argThat(page ->
-                page.getPageSize() == 10 && page.getSort().getOrderFor("name").isIgnoreCase()));
+        verify(repository).findSuggestionsByName(eq("Holl"), argThat(page -> page.getPageSize() == 10));
         mvc.perform(get("/games/suggestions").param("name", "Missing").param("limit", "5"))
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
-        verify(repository).findByNameContainingIgnoreCase(eq("Missing"), argThat(page -> page.getPageSize() == 5));
+        verify(repository).findSuggestionsByName(eq("Missing"), argThat(page -> page.getPageSize() == 5));
     }
 
     @Test
