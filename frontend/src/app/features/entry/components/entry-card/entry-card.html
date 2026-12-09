@@ -101,8 +101,15 @@
 
       <section class="mt-6 rounded-xl bg-base-200/60 p-4">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Notes</h3>
-        <p class="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">
-          {{ entry().notes || '-' }}
+        <p class="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-base-content/80">
+          @for (part of noteParts(); track $index) {
+            @switch (part.style) {
+              @case ('bold') { <strong>{{ part.text }}</strong> }
+              @case ('italic') { <em>{{ part.text }}</em> }
+              @case ('strike') { <s>{{ part.text }}</s> }
+              @default { <ng-container>{{ part.text }}</ng-container> }
+            }
+          }
         </p>
       </section>
 

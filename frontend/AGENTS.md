@@ -83,7 +83,9 @@ conventions change, without turning them into an activity log.
 - The editor and delete confirmation use native `<dialog>` elements
   (`showModal()` / `close()`). Repeated submissions and closing are blocked while saving/deleting.
 - Entries require a selected game and nonblank title text; rating is optional,
-  0–10; playtime is an optional nonnegative integer; notes allow up to 2000 characters.
+  0–10; playtime is an optional nonnegative integer; notes allow up to 700 Unicode code points,
+  including formatting markers. Expanded cards render inline `**bold**`, `*italic*`, and
+  `~~strikethrough~~` and preserve line breaks.
   Suggestion input uses `trim()`; empty notes are sent as null.
   Status and ownership are optional enum selections; labels live in `entry-labels.ts`.
 - The editor emits `savedEntry` with the entry returned by the backend. The library

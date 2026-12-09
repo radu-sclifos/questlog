@@ -86,6 +86,18 @@ class EntryControllerTests {
     }
 
     @Test
+    void enforcesTheNotesLimitInUnicodeCodePoints() throws Exception {
+        String notes = "🎮".repeat(700);
+        mvc.perform(post("/entries").contentType("application/json")
+                        .content("{\"gameId\":2,\"notes\":\"" + notes + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.notes").value(notes));
+        mvc.perform(put("/entries/1").contentType("application/json")
+                        .content("{\"gameId\":2,\"notes\":\"" + notes + "x\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsMissingGameAndForeignEntries() throws Exception {
         mvc.perform(post("/entries").contentType("application/json").content("{\"gameId\":999}"))
                 .andExpect(status().isNotFound());

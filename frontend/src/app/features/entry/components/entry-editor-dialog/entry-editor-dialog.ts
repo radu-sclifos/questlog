@@ -52,6 +52,7 @@ export class EntryEditorDialog {
   protected readonly ownerships = Object.values(EntryOwnership);
   protected readonly statusLabels = ENTRY_STATUS_LABELS;
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
+  protected readonly notesLimit = 700;
 
   protected readonly form = new FormGroup({
     platformId: new FormControl<number | null>(null),
@@ -77,12 +78,19 @@ export class EntryEditorDialog {
     achievementsTotal: new FormControl<number | null>(null, [
       Validators.min(0), Validators.max(2147483647), Validators.pattern(/^\d+$/),
     ]),
-    notes: new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) }),
+    notes: new FormControl('', {
+      nonNullable: true,
+      validators: (control) => [...control.value].length > this.notesLimit ? { maxlength: true } : null,
+    }),
   }, { validators: (control) => {
     const { achievementsUnlocked, achievementsTotal } = control.value;
     return achievementsUnlocked != null && achievementsTotal != null && achievementsUnlocked > achievementsTotal
       ? { achievementsOrder: true } : null;
   } });
+
+  protected get notesLength(): number {
+    return [...this.form.controls.notes.value].length;
+  }
 
   constructor() {
     // Changing or closing the game cancels any pending platform request.

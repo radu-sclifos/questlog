@@ -20,5 +20,8 @@ truth; update these guides when contracts or conventions change.
 - For documentation-only changes, check diffs, paths, and consistency with the code;
   no build is required. For code changes, run the relevant checks described in the
   area guide and report any actual verification limits.
+- Prefer checks that run without Docker. Use Docker, including through
+  Testcontainers, only on explicit user request or when needed to verify a
+  significant change. Notify the user beforehand in the latter case.
 - Keep these guides concise: conventions, invariants, and links. Put detailed
   explanations in technical documentation without duplicating them here.

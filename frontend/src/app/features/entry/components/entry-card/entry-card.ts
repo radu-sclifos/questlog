@@ -5,6 +5,13 @@ import { ENTRY_OWNERSHIP_LABELS } from '../../models/entry-labels';
 
 import { EntryStatusBadge } from '../entry-status-badge/entry-status-badge';
 
+// Match complete, single-line spans of supported formatting.
+const noteFormatting = new RegExp([
+  /(?<!\*)\*\*(?![\s*])([^*\r\n]+?)(?<!\s)\*\*(?!\*)/.source,
+  /(?<!\*)\*(?![\s*])([^*\r\n]+?)(?<!\s)\*(?!\*)/.source,
+  /(?<!~)~~(?![\s~])([^~\r\n]+?)(?<!\s)~~(?!~)/.source,
+].join('|'), 'g');
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EntryStatusBadge, RouterLink],
@@ -21,6 +28,31 @@ export class EntryCard {
 
   protected readonly expanded = signal(false);
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
+  protected readonly noteParts = computed(() => {
+    const notes = this.entry().notes || '-';
+    const parts: { style: 'plain' | 'bold' | 'italic' | 'strike'; text: string }[] = [];
+    let offset = 0;
+    for (const match of notes.matchAll(noteFormatting)) {
+      if (match.index > offset) {
+        parts.push({ style: 'plain', text: notes.slice(offset, match.index) });
+      }
+
+      const [marked, bold, italic, strike] = match;
+      if (bold !== undefined) {
+        parts.push({ style: 'bold', text: bold });
+      } else if (italic !== undefined) {
+        parts.push({ style: 'italic', text: italic });
+      } else {
+        parts.push({ style: 'strike', text: strike });
+      }
+      offset = match.index + marked.length;
+    }
+
+    if (offset < notes.length) {
+      parts.push({ style: 'plain', text: notes.slice(offset) });
+    }
+    return parts;
+  });
 
   private readonly failedCoverId = signal<string | null>(null);
 

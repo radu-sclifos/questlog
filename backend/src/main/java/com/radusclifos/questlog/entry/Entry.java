@@ -37,7 +37,7 @@ public class Entry {
     @Column
     private Double score;
 
-    @Column(length = 2000)
+    @Column(length = 700)
     private String notes;
 
     @Enumerated(EnumType.STRING)

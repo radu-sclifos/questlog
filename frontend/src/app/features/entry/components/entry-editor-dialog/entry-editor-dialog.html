@@ -159,9 +159,13 @@
 
               <label class="fieldset sm:col-span-2">
                 <span class="fieldset-legend">Notes</span>
-                <textarea class="textarea w-full" formControlName="notes" rows="3" maxlength="2000"
+                <textarea class="textarea w-full" formControlName="notes" rows="3"
+                          [class.textarea-error]="form.controls.notes.invalid"
                           placeholder="Your thoughts about the game"></textarea>
-                <span class="text-base-content/50">{{ form.controls.notes.value.length }}/2000</span>
+                <span class="flex flex-wrap justify-between gap-x-2 text-base-content/60">
+                  <span><code>**bold**</code>, <code>*italic*</code>, <code>~~strikethrough~~</code></span>
+                  <span [class.text-error]="form.controls.notes.invalid">{{ notesLength }}/{{ notesLimit }}</span>
+                </span>
               </label>
             </div>
           }

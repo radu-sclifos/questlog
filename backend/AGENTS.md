@@ -63,7 +63,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   constraint violation to 409. Do not replace concurrent-write protection with only a preflight query.
 - If provided, `platformId` must belong to the game. Achievement counts are optional
   and nonnegative; unlocked cannot exceed total when both are present.
-- Ratings are optional and range from 0 to 10; notes allow up to 2000 characters.
+- Ratings are optional and range from 0 to 10. Notes allow up to 700 Unicode code points,
+  including formatting markers. Flyway V2 truncates longer existing notes to this limit.
   Do not assume the backend rejects negative playtime: `SaveEntryRequest` declares no minimum constraint.
 - `EntryDto` includes a compact `EntryGameDto`; do not load the full `GameDto` for entries.
 - Search runs in the database before pagination. Paths use entity names, such as
