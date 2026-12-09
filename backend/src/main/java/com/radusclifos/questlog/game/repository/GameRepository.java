@@ -18,7 +18,7 @@ public interface GameRepository extends SearchRepository<Game, Long> {
                 select upper(:name) as title,
                        replace(replace(replace(upper(:name), '!', '!!'), '%', '!%'), '_', '!_') as literal_pattern,
                        char_length(upper(:name)) as title_length,
-                       array_remove(regexp_split_to_array(upper(:name), '[^[:alnum:]]+'), '') as words
+                       string_to_array(game_search_title(:name), ' ') as words
             ), direct_matches as (
                 select g.id, lower(g.name) as sort_name, 0 as extra_words,
                        case when upper(g.name) = input.title then 0
@@ -30,18 +30,17 @@ public interface GameRepository extends SearchRepository<Game, Long> {
                 limit :maxResults
             ), word_matches as (
                 select g.id, lower(g.name) as sort_name,
-                       cardinality(array_remove(regexp_split_to_array(upper(g.name), '[^[:alnum:]]+'), ''))
-                           - cardinality(input.words) as extra_words,
-                       case when upper(g.name) ~ ('\\m' || array_to_string(input.words, '\\M.*\\m') || '\\M')
+                       cardinality(string_to_array(game_search_title(g.name), ' ')) - cardinality(input.words) as extra_words,
+                       case when game_search_title(g.name) ~ ('\\m' || array_to_string(input.words, '\\M.*\\m') || '\\M')
                             then 3 else 4 end as priority
                 from games g cross join search_input input
-                where cardinality(input.words) >= 2
-                  and regexp_split_to_array(upper(g.name), '[^[:alnum:]]+') @> input.words
+                where (cardinality(input.words) >= 2 or char_length(input.words[1]) >= 3)
+                  and string_to_array(game_search_title(g.name), ' ') @> input.words
                   and not exists (
                       select word from unnest(input.words) as terms(word)
                       group by word
                       having count(*) > cardinality(array_positions(
-                          regexp_split_to_array(upper(g.name), '[^[:alnum:]]+'), word))
+                          string_to_array(game_search_title(g.name), ' '), word))
                   )
                   and not exists (select 1 from direct_matches d where d.id = g.id)
                 order by priority, extra_words, sort_name, g.id
@@ -57,12 +56,11 @@ public interface GameRepository extends SearchRepository<Game, Long> {
                 where cardinality(words) >= 2 and char_length(words[cardinality(words)]) >= 3
             ), last_word_prefix_matches as (
                 select g.id, lower(g.name) as sort_name,
-                       cardinality(array_remove(regexp_split_to_array(upper(g.name), '[^[:alnum:]]+'), ''))
-                           - input.word_count as extra_words,
+                       cardinality(string_to_array(game_search_title(g.name), ' ')) - input.word_count as extra_words,
                        5 as priority
                 from games g cross join last_word_prefix_input input
-                where regexp_split_to_array(upper(g.name), '[^[:alnum:]]+') @> input.complete_words
-                  and upper(g.name) ~ input.title_pattern
+                where string_to_array(game_search_title(g.name), ' ') @> input.complete_words
+                  and game_search_title(g.name) ~ input.title_pattern
                   and not exists (select 1 from complete_matches m where m.id = g.id)
                 order by extra_words, sort_name, g.id
                 limit (select :maxResults - count(*) from complete_matches)

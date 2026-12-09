@@ -167,6 +167,22 @@ class CriteriaSearchIntegrationTests {
     }
 
     @Test
+    void nameSuggestionsAcceptMissingPunctuation() {
+        games.save(new Game("NieR:Automata", null));
+        games.save(new Game("Baldur’s Gate 3", null));
+        games.save(new Game("Dragon's Dogma", null));
+
+        assertEquals(List.of("NieR:Automata"),
+                games.findSuggestionsByName("nier automata", 5).stream().map(GameSuggestion::name).toList());
+        for (String query : List.of("baldurs", "baldurs gate 3", "baldur's gate")) {
+            assertEquals(List.of("Baldur’s Gate 3"),
+                    games.findSuggestionsByName(query, 5).stream().map(GameSuggestion::name).toList(), query);
+        }
+        assertEquals(List.of("Dragon's Dogma"),
+                games.findSuggestionsByName("dragons dog", 5).stream().map(GameSuggestion::name).toList());
+    }
+
+    @Test
     void nameSuggestionsHandleOneEditAndAdjacentTranspositions() {
         games.save(new Game("Hades", null));
         games.save(new Game("Doom", null));
