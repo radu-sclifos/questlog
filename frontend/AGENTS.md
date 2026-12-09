@@ -64,15 +64,19 @@ conventions change, without turning them into an activity log.
   timeout; it distinguishes anonymous sessions (401) from service unavailability.
   Login is form-urlencoded at `/api/auth/login`; logout uses `/api/auth/logout`.
 - The interceptor handles `/api/`: before each mutation it fetches a fresh token
-  from `/api/auth/csrf`; `POST /api/entries/search` is excluded. It handles 401s
+  from `/api/auth/csrf`; public entry and library search POSTs are excluded. It handles 401s
   with exceptions for `/api/auth/login`, `/api/me`, and public entry search. Do not replace this flow with JWT.
 - Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
-- Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.
-  Filtering and sorting run on the backend; game names use `game.name`.
+- The public library uses `POST /api/entries/library/search` with
+  `EntrySearchCriteria(username)`. Filters and sorting run on the backend.
+  The page size counts top-level cards. Cards load add-ons on first opening
+  with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
+  them. Groups that only matched via add-ons open automatically. One add-on's
+  details can be open at a time across the library.
   `switchMap` replaces previous requests. The initial page is 0 and UI page size
   is 25; filter changes reset the page. Deleting the last item on a page triggers
   a request for the last valid page.

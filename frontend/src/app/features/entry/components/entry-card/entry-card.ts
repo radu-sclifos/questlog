@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, model, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Entry } from '../../models/entry';
 import { ENTRY_OWNERSHIP_LABELS } from '../../models/entry-labels';
@@ -23,10 +23,12 @@ const noteFormatting = new RegExp([
 export class EntryCard {
   readonly entry = input.required<Entry>();
   readonly canEdit = input(false);
+  readonly compact = input(false);
+  readonly contextOnly = input(false);
+  readonly expanded = model(false);
   readonly editRequested = output<Entry>();
   readonly deleteRequested = output<Entry>();
 
-  protected readonly expanded = signal(false);
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
   protected readonly noteParts = computed(() => {
     const notes = this.entry().notes || '-';

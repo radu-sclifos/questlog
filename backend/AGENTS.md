@@ -48,7 +48,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   log in, search a library, and read public profiles and avatars. Catalog APIs
   and user suggestions require an enabled account. A protected request from a
   disabled account invalidates its session and returns 401 once CSRF checks pass.
-  `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
+  The flat and grouped library search POSTs and the add-ons read are exempt from
+  CSRF and share the library-search quota. `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
   The limiter uses the socket peer by default. For tunnel deployments, see the
@@ -69,7 +70,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - `EntryDto` includes a compact `EntryGameDto`; do not load the full `GameDto` for entries.
 - Search runs in the database before pagination. Paths use entity names, such as
   `game.name`. Preserve client-criteria validation, the server-side user filter,
-  and stable sorting; defaults live in `EntrySearchDefaults`.
+  and stable sorting; defaults live in `EntrySearchDefaults`. For grouped library
+  responses, see [Library grouping](docs/GAME_CATALOG.md#library-grouping).
 - Public profiles include statistics, currently playing titles, and favorites.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. Registration and
   password recovery endpoints are not currently implemented.

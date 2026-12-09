@@ -1,5 +1,5 @@
-<app-entry-editor-dialog #editorDialog (savedEntry)="onEntrySaved($event)" />
-<app-entry-delete-dialog #deleteDialog (deletedEntry)="onEntryDeleted()" />
+<app-entry-editor-dialog #editorDialog (savedEntry)="onEntrySaved()" />
+<app-entry-delete-dialog #deleteDialog (deletedEntry)="onEntryDeleted($event)" />
 
 <div class="mx-auto max-w-5xl">
 
@@ -22,7 +22,7 @@
         @if (canEdit()) {
           <div class="aura aura-xs aura-glow bg-primary/5 text-primary/40">
             <button type="button" class="btn btn-outline btn-primary bg-base-300 shadow-none hover:bg-primary"
-                    (click)="editorDialog.open()">
+                    (click)="addEntry()">
               <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" focusable="false">
                 <path d="M12 5v14M5 12h14" />
@@ -46,12 +46,13 @@
   <div #listStart class="library-start">
     <app-entry-list-header [selectedStatus]="routeStatus()" (criteriaChange)="onCriteriaChange($event)">
       <span pagination class="text-sm text-base-content/60">
-        Showing {{ firstResult() }} to {{ lastResult() }} of {{ page()?.totalElements ?? 0 }} games
+        Showing {{ firstResult() }} to {{ lastResult() }} of {{ page()?.totalElements ?? 0 }} results
       </span>
     </app-entry-list-header>
   </div>
 
-  @if (page(); as entryPage) {
+  @if (result(); as library) {
+    @let entryPage = library.page;
     @if (!errorMessage() && !loading() && entryPage.items.length === 0) {
       <p class="py-10 text-center text-sm text-base-content/60">No games match your filters. Try another search or clear
         the filters.</p>
@@ -59,10 +60,17 @@
 
     <!-- Entry cards -->
     <div class="library-layout" [class.has-pagination]="hasPagination()">
-      <div class="min-w-0">
-        @for (entry of entryPage.items; track entry.id) {
-          <app-entry-card [entry]="entry" [canEdit]="canEdit()" (editRequested)="editorDialog.open($event)"
-                          (deleteRequested)="deleteDialog.open($event)" />
+      <div class="flex min-w-0 flex-col gap-2.5">
+        @for (group of entryPage.items; track group.entry.id) {
+          <app-library-group
+            [group]="group"
+            [criteria]="library.criteria"
+            [canEdit]="canEdit()"
+            [expandedAddOnId]="expandedAddOnId()"
+            (expandedAddOnIdChange)="expandedAddOnId.set($event)"
+            (editRequested)="editEntry($event)"
+            (deleteRequested)="deleteDialog.open($event)"
+          />
         }
       </div>
 

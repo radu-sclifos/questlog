@@ -16,13 +16,13 @@ import {
 } from 'rxjs';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ProfileService } from '../../../profile/services/profile.service';
-import { EntryCard } from '../../components/entry-card/entry-card';
+import { LibraryGroup } from '../../components/library-group/library-group';
 import { EntryEditorDialog } from '../../components/entry-editor-dialog/entry-editor-dialog';
 import { EntryDeleteDialog } from '../../components/entry-delete-dialog/entry-delete-dialog';
 import { EntryService } from '../../services/entry.service';
 import { Entry, EntryStatus } from '../../models/entry';
 import { FilterOperator } from '../../../../shared/search/filter-criteria';
-import { EntryPage } from '../../models/entry-page';
+import { LibraryPage } from '../../models/library-page';
 import { ToastService } from '../../../../shared/toast/toast.service';
 import { EntrySearchCriteria } from '../../models/entry-search-criteria';
 import { SearchCriteria } from '../../../../shared/search/search-criteria';
@@ -30,7 +30,7 @@ import { SearchCriteria } from '../../../../shared/search/search-criteria';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-list',
-  imports: [EntryListHeader, EntryCard, EntryEditorDialog, EntryDeleteDialog, RouterLink],
+  imports: [EntryListHeader, LibraryGroup, EntryEditorDialog, EntryDeleteDialog, RouterLink],
   host: { '[class.has-pagination]': 'hasPagination()' },
   templateUrl: './entry-list.html',
   styleUrl: './entry-list.scss',
@@ -45,12 +45,16 @@ export class EntryList {
   private readonly searchRequested = new Subject<EntrySearchCriteria>();
   private currentCriteria?: EntrySearchCriteria;
   private readonly defaultPageSize = 25;
+  private readonly editorDialog = viewChild.required<EntryEditorDialog>('editorDialog');
+  private editingEntry = false;
 
   protected readonly username = signal('');
   protected readonly routeStatus = signal<EntryStatus | ''>('');
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly loading = signal(false);
-  protected readonly page = signal<EntryPage | null>(null);
+  protected readonly result = signal<{ page: LibraryPage; criteria: EntrySearchCriteria } | null>(null);
+  protected readonly page = computed(() => this.result()?.page);
+  protected readonly expandedAddOnId = signal<number | null>(null);
   protected readonly hasPagination = computed(
     () => (this.page()?.totalPages ?? 0) > 1 && !this.errorMessage(),
   );
@@ -72,7 +76,9 @@ export class EntryList {
     ),
   );
   protected readonly libraryTitle = computed(() => {
-    if (this.canEdit()) return 'Your library';
+    if (this.canEdit()) {
+      return 'Your library';
+    }
     const displayName = this.displayName();
     return displayName ? `${displayName}'s library` : 'Library';
   });
@@ -102,7 +108,8 @@ export class EntryList {
           this.errorMessage.set(null);
           this.loading.set(true);
 
-          return this.entryService.search(criteria).pipe(
+          return this.entryService.searchLibrary(criteria).pipe(
+            map((page) => ({ page, criteria })),
             catchError((error: unknown) => {
               this.errorMessage.set('Unable to load this library.');
               console.error('Error during load entries list:', error);
@@ -113,14 +120,14 @@ export class EntryList {
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((page) => {
+      .subscribe(({ page, criteria }) => {
         // Deleting the last item on a page can move the last available page back.
         if (page.page > 0 && page.page >= page.totalPages && this.currentCriteria) {
           this.requestPage(Math.max(0, page.totalPages - 1));
           return;
         }
         const previousPage = this.page()?.page;
-        this.page.set(page);
+        this.result.set({ page, criteria });
         if (previousPage !== undefined && previousPage !== page.page) {
           this.listStart()?.nativeElement.scrollIntoView({ block: 'start', behavior: 'instant' });
         }
@@ -141,32 +148,50 @@ export class EntryList {
           ? (status as EntryStatus)
           : '';
         this.routeStatus.set(validStatus);
-        this.page.set(null);
+        this.result.set(null);
         const criteria = new SearchCriteria();
-        if (validStatus)
+        if (validStatus) {
           criteria.addFilter({
             field: 'status',
             operator: FilterOperator.EQUAL,
             value: validStatus,
           });
+        }
         this.onCriteriaChange(criteria);
       });
   }
 
   protected onCriteriaChange(criteria: SearchCriteria): void {
+    this.expandedAddOnId.set(null);
     this.currentCriteria = Object.assign(new EntrySearchCriteria(this.username()), criteria);
     this.currentCriteria.pageNumber = 0;
     this.currentCriteria.pageSize = this.page()?.size ?? this.defaultPageSize;
     this.searchRequested.next(this.currentCriteria);
   }
 
-  protected onEntrySaved(entry: Entry): void {
-    const isUpdate = this.page()?.items.some((existing) => existing.id === entry.id);
-    this.toast.success(isUpdate ? 'Game updated.' : 'Game added.');
+  protected addEntry(): void {
+    this.editingEntry = false;
+    this.editorDialog().open();
+  }
+
+  protected editEntry(entry: Entry): void {
+    this.editingEntry = true;
+    this.editorDialog().open(entry);
+  }
+
+  protected onEntrySaved(): void {
+    if (this.editingEntry) {
+      this.toast.success('Game updated.');
+    } else {
+      this.toast.success('Game added.');
+    }
     this.reloadLibrary();
   }
 
-  protected onEntryDeleted(): void {
+  protected onEntryDeleted(entry: Entry): void {
+    if (this.expandedAddOnId() === entry.id) {
+      this.expandedAddOnId.set(null);
+    }
     this.toast.success('Game deleted.');
     this.reloadLibrary();
   }
@@ -193,7 +218,10 @@ export class EntryList {
   }
 
   private requestPage(page: number): void {
-    if (!this.currentCriteria) return;
+    if (!this.currentCriteria) {
+      return;
+    }
+    this.expandedAddOnId.set(null);
     this.currentCriteria = Object.assign(
       new EntrySearchCriteria(this.username()),
       this.currentCriteria,
@@ -212,7 +240,9 @@ export class EntryList {
   });
   protected readonly visiblePages = computed(() => {
     const result = this.page();
-    if (!result || result.totalPages === 0) return [];
+    if (!result || result.totalPages === 0) {
+      return [];
+    }
     const count = Math.min(3, result.totalPages);
     const start = Math.max(0, Math.min(result.page - 1, result.totalPages - count));
     return Array.from({ length: count }, (_, index) => start + index);

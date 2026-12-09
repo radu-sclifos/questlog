@@ -24,7 +24,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const toast = inject(ToastService);
-  const publicSearch = request.method === 'POST' && request.url === '/api/entries/search';
+  const publicSearch = request.method === 'POST' && (
+    request.url === '/api/entries/search' ||
+    request.url === '/api/entries/library/search' ||
+    /^\/api\/entries\/library\/\d+\/add-ons$/.test(request.url)
+  );
   const safeMethod = ['GET', 'HEAD', 'OPTIONS'].includes(request.method);
   // Observe the request sent here
   // The separate CSRF request runs through its own interceptor

@@ -53,3 +53,21 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+.entry-card--compact {
+  box-shadow: none;
+
+  .entry-card__toggle {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+
+    @media (min-width: 40rem) {
+      grid-template-columns: 3rem minmax(0, 1fr) 2rem 5rem 1.5rem;
+      gap: 1rem;
+    }
+  }
+
+  h2 {
+    font-size: 1rem;
+  }
+}

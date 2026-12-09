@@ -1,0 +1,54 @@
+@let count = addOnCount();
+
+<app-entry-card
+  [entry]="group().entry"
+  [contextOnly]="!group().entryMatches"
+  [canEdit]="canEdit()"
+  (editRequested)="editRequested.emit($event)"
+  (deleteRequested)="deleteRequested.emit($event)"
+>
+  @if (count > 0) {
+    <button
+      entryFooter
+      type="button"
+      class="btn btn-ghost h-11 w-full justify-start gap-2 rounded-none border-x-0 border-b-0 border-t border-t-base-content/10 bg-primary/5 px-4 text-sm text-primary hover:bg-primary/10"
+      [title]="addOnsToggleTitle()"
+      (click)="toggleAddOns()"
+    >
+      @if (count === 1) {
+        1 add-on
+      } @else {
+        {{ count }} add-ons
+      }
+      <svg class="size-4 transition-transform motion-reduce:transition-none" [class.rotate-180]="open()"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  }
+</app-entry-card>
+
+@if (open() && count > 0) {
+  <div class="mt-2 ml-2 grid gap-1.5 border-l border-primary/30 pl-2 sm:ml-6 sm:pl-3">
+    @if (loadedAddOns.isLoading()) {
+      <p class="px-2 py-1 text-sm text-base-content/60">Loading add-ons…</p>
+    } @else if (loadedAddOns.error()) {
+      <div class="flex flex-wrap items-center gap-2 px-2">
+        <p class="text-sm text-base-content/70">Unable to load add-ons.</p>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="loadedAddOns.reload()">Retry</button>
+      </div>
+    } @else {
+      @for (addOn of addOns(); track addOn.id) {
+        <app-entry-card
+          [entry]="addOn"
+          [compact]="true"
+          [canEdit]="canEdit()"
+          [expanded]="expandedAddOnId() === addOn.id"
+          (expandedChange)="onAddOnExpansionChange(addOn.id, $event)"
+          (editRequested)="editRequested.emit($event)"
+          (deleteRequested)="deleteRequested.emit($event)"
+        />
+      }
+    }
+  </div>
+}
