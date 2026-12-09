@@ -8,7 +8,6 @@ import com.radusclifos.questlog.game.mapper.GameMapper;
 import com.radusclifos.questlog.game.repository.GameRepository;
 import com.radusclifos.questlog.shared.search.SearchCriteria;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +39,7 @@ public class GameService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "name must not be blank and limit must be at least 1");
         }
-        return games.findSuggestionsByName(name.strip(), PageRequest.of(0, limit));
+        return games.findSuggestionsByName(name.strip(), limit);
     }
 
     public List<GamePlatform> platforms(Long id) {

@@ -17,7 +17,6 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -120,18 +119,64 @@ class CriteriaSearchIntegrationTests {
         }
         games.save(new Game("Unrelated", null));
         assertEquals(List.of("Doom", "Doom 3", "Doom II", "A New Doom", "Beyond Doom"),
-                games.findSuggestionsByName("dOoM", PageRequest.of(0, 5)).stream()
+                games.findSuggestionsByName("dOoM", 5).stream()
                         .map(GameSuggestion::name).toList());
     }
 
     @Test
     void nameSuggestionsTreatWildcardsLiterally() {
         games.save(new Game("100xComplete", null));
-        var literal = games.saveAndFlush(new Game("100%_Complete", null));
-        var page = PageRequest.of(0, 10);
-        assertEquals(List.of(literal.getId()), games.findSuggestionsByName("%_", page)
+        var literal = games.save(new Game("100%_Complete", null));
+        var punctuation = games.saveAndFlush(new Game("Puzzle!\\Path", null));
+        for (String query : List.of("%", "_", "%_")) {
+            assertEquals(List.of(literal.getId()), games.findSuggestionsByName(query, 10)
+                    .stream().map(GameSuggestion::id).toList(), query);
+        }
+        assertEquals(List.of(punctuation.getId()), games.findSuggestionsByName("!\\", 10)
                 .stream().map(GameSuggestion::id).toList());
-        assertTrue(games.findSuggestionsByName("not present", page).isEmpty());
+        assertTrue(games.findSuggestionsByName("not present", 10).isEmpty());
+    }
+
+    @Test
+    void nameSuggestionsPrioritizeOrderedWordsAndFewerExtraWordsBeforeTypos() {
+        for (String name : List.of("A League of Legends", "League of Legends", "Legends of the League",
+                "League Legend", "League of Heroes", "League Legends Online")) {
+            games.save(new Game(name, null));
+        }
+
+        assertEquals(List.of("League Legends Online", "League of Legends", "A League of Legends",
+                        "Legends of the League", "League Legend"),
+                games.findSuggestionsByName("league legends", 5).stream().map(GameSuggestion::name).toList());
+        assertEquals(List.of("League Legends Online", "League of Legends"),
+                games.findSuggestionsByName("league legends", 2).stream().map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void nameSuggestionsAcceptOnlyTheLastWordAsAPrefixInOrderedTitleWords() {
+        for (String name : List.of("League of Legends", "Z League of Legend", "League of Superlegends",
+                "Legends of the League", "Leagues of Legends")) {
+            games.save(new Game(name, null));
+        }
+
+        assertEquals(List.of("Z League of Legend", "League of Legends"),
+                games.findSuggestionsByName("league legend", 5).stream().map(GameSuggestion::name).toList());
+        assertEquals(List.of("League of Legends", "Z League of Legend"),
+                games.findSuggestionsByName("league leg", 5).stream().map(GameSuggestion::name).toList());
+        assertTrue(games.findSuggestionsByName("leagu leg", 5).isEmpty());
+        assertTrue(games.findSuggestionsByName("league le", 5).isEmpty());
+    }
+
+    @Test
+    void nameSuggestionsHandleOneEditAndAdjacentTranspositions() {
+        games.save(new Game("Hades", null));
+        games.save(new Game("Doom", null));
+
+        for (String query : List.of("Hdaes", "Haes", "Hadess", "Hadesz", "Hadez")) {
+            assertEquals(List.of("Hades"),
+                    games.findSuggestionsByName(query, 5).stream().map(GameSuggestion::name).toList(), query);
+        }
+        assertTrue(games.findSuggestionsByName("Dom", 5).isEmpty());
+        assertTrue(games.findSuggestionsByName("Hxezz", 5).isEmpty());
     }
 
     private Entry entry(User user, String title, Double score, EntryStatus status) {

@@ -80,7 +80,7 @@ class GameControllerTests {
     void suggestsGamesByNameWithABoundedResultList() throws Exception {
         var game = new Game("Hollow Knight", "co_example");
         ReflectionTestUtils.setField(game, "id", 1L);
-        when(repository.findSuggestionsByName(eq("Holl"), any()))
+        when(repository.findSuggestionsByName("Holl", 10))
                 .thenReturn(List.of(new GameSuggestion(1L, "Hollow Knight", null, null)));
         mvc.perform(get("/games/suggestions").param("name", " Holl "))
                 .andExpect(status().isOk())
@@ -88,10 +88,10 @@ class GameControllerTests {
                 .andExpect(jsonPath("$[0].name").value("Hollow Knight"))
                 .andExpect(jsonPath("$[0].coverImageId").doesNotExist())
                 .andExpect(jsonPath("$[0].title").doesNotExist());
-        verify(repository).findSuggestionsByName(eq("Holl"), argThat(page -> page.getPageSize() == 10));
+        verify(repository).findSuggestionsByName("Holl", 10);
         mvc.perform(get("/games/suggestions").param("name", "Missing").param("limit", "5"))
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
-        verify(repository).findSuggestionsByName(eq("Missing"), argThat(page -> page.getPageSize() == 5));
+        verify(repository).findSuggestionsByName("Missing", 5);
     }
 
     @Test

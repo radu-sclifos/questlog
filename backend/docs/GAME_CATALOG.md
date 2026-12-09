@@ -99,12 +99,20 @@ All game and company APIs require an active QuestLog session. POST /games/search
 also requires a CSRF token. It accepts SearchCriteria and returns items, page, size,
 totalElements and totalPages. Search fields use entity names (name, genres.id,
 series.id). Response items use name rather than the previous title field.
-GET /games/suggestions?name=Holl&limit=10 returns a list of suggestions containing the
-text anywhere in the name, ignoring case. Names are trimmed and must not be blank;
-limit defaults to 10 and must be at least 1. Exact matches come first, followed by
-prefix matches and then other substring matches. Within each group, results are
-ordered by name (ignoring case) and ID before the limit applies. The response has
-no total count. Wildcards in the supplied name are treated literally.
+`GET /games/suggestions?name=Holl&limit=10` returns case-insensitive suggestions.
+The search trims surrounding whitespace and requires a nonblank name. The limit
+defaults to 10 and must be at least 1. Exact matches come first, followed by
+prefix and substring matches. These matches treat search text literally.
+
+For queries with multiple words, any remaining slots can include titles with all
+the queried words, even when other words appear between them. The query favors
+the same word order, then titles with fewer extra words. Next, if the words appear
+in order, the final search word may match the start of a title word once it has at
+least three letters or digits. For example, `league legend` can suggest `League of
+Legends`. A final fallback accepts one inserted, omitted, substituted, or adjacent
+swapped character against the whole title, for queries with at least four letters
+or digits and titles and queries up to 255 characters. Ties use case-insensitive
+name and ID. The response has no total count.
 
 ## Game responses
 
