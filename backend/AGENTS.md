@@ -52,8 +52,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   CSRF and share the library-search quota. `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
-  The limiter uses the socket peer by default. For tunnel deployments, see the
-  trusted proxy configuration in [the pre-release guide](docs/QuestLog-instructions-pre-release.md).
+  Leave `QUESTLOG_TRUSTED_PROXY_ADDRESS` unset locally. Keep forwarded header
+  handling disabled so `ClientIpResolver` can verify the socket peer. It accepts
+  a single valid `CF-Connecting-IP` only from the configured NGINX address.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include
@@ -73,8 +74,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   and stable sorting; defaults live in `EntrySearchDefaults`. For grouped library
   responses, see [Library grouping](docs/GAME_CATALOG.md#library-grouping).
 - Public profiles include statistics, currently playing titles, and favorites.
-  Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. Registration and
-  password recovery endpoints are not currently implemented.
+  Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. The owner creates
+  accounts on request. Public registration is intentionally closed. There is
+  no password recovery endpoint.
 - `PUT /me/password` verifies the current password and replaces its BCrypt hash.
   It requires a session and CSRF. New passwords need at least 6 code points and
   at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.

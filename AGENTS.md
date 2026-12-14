@@ -12,6 +12,17 @@ truth; update these guides when contracts or conventions change.
 - Backend technical documentation lives in `backend/docs/`, linked from the backend guide.
 - The README presents the project; agent guides explain how to work on it.
 
+## Hosted deployment
+
+- When changing networking, check [Compose](compose.yaml), its [Cloudflare
+  override](compose.cloudflare.yaml), and [NGINX](frontend/nginx-cloudflare.conf)
+  together. Keep the hosted stack accessible only through the tunnel, with
+  no published ports. Match the NGINX allowlist to the tunnel connector address
+  and Spring's trusted proxy to the NGINX address on the app network.
+- Serve Angular and `/api` on the same origin. Preserve API responses outside
+  the SPA fallback, secure session cookies, and the PostgreSQL data volume.
+  Check edge login throttling separately when changing the login route.
+
 ## Shared rules
 
 - Keep changes within the requested scope and preserve existing work.
