@@ -12,6 +12,9 @@
 **/application-local.yaml
 **/application-local.properties
 
+# Local Impeccable settings and hook consent
+**/.impeccable/config.local.json
+
 # Logs
 *.log
 logs/
