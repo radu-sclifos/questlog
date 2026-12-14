@@ -71,7 +71,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - `EntryDto` includes a compact `EntryGameDto`; do not load the full `GameDto` for entries.
 - Search runs in the database before pagination. Paths use entity names, such as
   `game.name`. Preserve client-criteria validation, the server-side user filter,
-  and stable sorting; defaults live in `EntrySearchDefaults`. For grouped library
+  and stable sorting; defaults live in `EntrySearchDefaults`. The library's
+  `GAME_TITLE_MATCH` on `game.name` shares [title matching](docs/GAME_CATALOG.md#search-paths)
+  with catalog suggestions. For grouped library
   responses, see [Library grouping](docs/GAME_CATALOG.md#library-grouping).
 - Public profiles include statistics, currently playing titles, and favorites.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. The owner creates

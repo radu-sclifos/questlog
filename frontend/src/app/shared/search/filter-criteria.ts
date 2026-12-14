@@ -1,6 +1,7 @@
 export enum FilterOperator {
   EQUAL = 'EQUAL',
   CONTAINS = 'CONTAINS',
+  GAME_TITLE_MATCH = 'GAME_TITLE_MATCH',
   GREATER_THAN = 'GREATER_THAN',
   LESS_THAN = 'LESS_THAN',
   IN = 'IN',
@@ -14,7 +15,7 @@ export interface FilterCriteria {
 
   operator: FilterOperator;
 
-  /** Used by EQUAL, CONTAINS, GREATER_THAN and LESS_THAN; omitted for IS_NULL. */
+  /** Single filter value, omitted for IS_NULL and IN. */
   value?: FilterValue;
 
   /** Used by IN (1 to 100 values). */

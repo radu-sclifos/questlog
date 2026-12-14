@@ -72,6 +72,12 @@ final class CriteriaSpecificationBuilder<T> {
                     throw invalid("IS_NULL takes no value");
                 }
                 value = null;
+            } else if (operator == FilterOperator.GAME_TITLE_MATCH) {
+                if (!"game.name".equals(filter.getField()) || type != String.class
+                        || !(filter.getValue() instanceof String title) || title.isBlank()) {
+                    throw invalid("GAME_TITLE_MATCH requires game.name and a nonblank title");
+                }
+                value = title.strip();
             } else if (operator == FilterOperator.IN) {
                 var values = filter.getValueList();
                 if (values == null || values.isEmpty() || values.size() > 100) {
@@ -293,6 +299,8 @@ final class CriteriaSpecificationBuilder<T> {
             case EQUAL -> cb.equal(expression, filter.value());
             case IS_NULL -> cb.isNull(expression);
             case IN -> expression.in((Collection<?>) filter.value());
+            case GAME_TITLE_MATCH -> cb.isNotNull(cb.function("game_title_rank", Integer.class,
+                    path, cb.literal((String) filter.value())));
             case CONTAINS -> cb.like(expression.as(String.class), "%" + ((String) filter.value())
                     .replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%", '!');
             case GREATER_THAN -> cb.greaterThan((Expression) expression, (Comparable) filter.value());

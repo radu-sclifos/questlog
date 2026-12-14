@@ -68,7 +68,7 @@ export class EntryListHeader {
     if (search.trim()) {
       criteria.addFilter({
         field: 'game.name',
-        operator: FilterOperator.CONTAINS,
+        operator: FilterOperator.GAME_TITLE_MATCH,
         value: search.trim(),
       });
     }

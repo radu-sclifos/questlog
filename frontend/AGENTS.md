@@ -72,7 +72,8 @@ conventions change, without turning them into an activity log.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
 - The public library uses `POST /api/entries/library/search` with
-  `EntrySearchCriteria(username)`. Filters and sorting run on the backend.
+  `EntrySearchCriteria(username)`. Use `GAME_TITLE_MATCH` on `game.name` for the
+  title input. Filters and sorting run on the backend.
   The page size counts top-level cards. Cards load add-ons on first opening
   with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
   them. Groups that only matched via add-ons open automatically. One add-on's

@@ -165,6 +165,21 @@ class LibrarySearchIntegrationTests {
     }
 
     @Test
+    void fuzzyTitleFilterKeepsStatusAndGroupsOnlyMatchingAddOns() throws Exception {
+        mvc.perform(post("/entries/library/search").contentType("application/json").content("""
+                        {"username":"grouped-owner","filters":[
+                          {"field":"game.name","operator":"GAME_TITLE_MATCH","value":"powrwash futre"},
+                          {"field":"status","operator":"EQUAL","value":"COMPLETED"}]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].entry.id").value(parent.getId()))
+                .andExpect(jsonPath("$.items[0].entryMatches").value(false))
+                .andExpect(jsonPath("$.items[0].addOnCount").value(1))
+                .andExpect(jsonPath("$.items[0].addOns[0].id").value(dlc.getId()));
+    }
+
+    @Test
     void typedParentLinksWorkWithoutAReciprocalExpansionLink() throws Exception {
         var fallbackGame = game("Supplement", expansion.getGame().getGameType());
         var fallback = entry(parent.getUser(), fallbackGame, EntryStatus.COMPLETED, 5);
