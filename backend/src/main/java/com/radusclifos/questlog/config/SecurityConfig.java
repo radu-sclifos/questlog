@@ -21,6 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
@@ -44,7 +45,10 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users,
                                             PublicReadRateLimitProperties rateLimits) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
-        var publicEntrySearch = paths.matcher(HttpMethod.POST, "/entries/search");
+        var publicEntrySearch = new OrRequestMatcher(
+                paths.matcher(HttpMethod.POST, "/entries/search"),
+                paths.matcher(HttpMethod.POST, "/entries/library/search"),
+                paths.matcher(HttpMethod.POST, "/entries/library/{parentId}/add-ons"));
         var logout = paths.matcher(HttpMethod.POST, "/auth/logout");
         var trustResolver = new AuthenticationTrustResolverImpl();
 
@@ -72,7 +76,7 @@ public class SecurityConfig {
                             }
                             return new AuthorizationDecision(true);
                         }))
-                // This read-only POST can be called without a CSRF token
+                // These read-only POST requests can be called without a CSRF token
                 .csrf(csrf -> csrf.ignoringRequestMatchers(publicEntrySearch))
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .requestCache(RequestCacheConfigurer::disable)

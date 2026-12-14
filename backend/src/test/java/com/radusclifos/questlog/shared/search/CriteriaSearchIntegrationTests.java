@@ -8,6 +8,7 @@ import com.radusclifos.questlog.game.Game;
 import com.radusclifos.questlog.game.GameType;
 import com.radusclifos.questlog.game.Genre;
 import com.radusclifos.questlog.game.Platform;
+import com.radusclifos.questlog.game.dto.GameSuggestion;
 import com.radusclifos.questlog.game.repository.GameRepository;
 import com.radusclifos.questlog.support.PostgresTest;
 import com.radusclifos.questlog.user.User;
@@ -111,20 +112,87 @@ class CriteriaSearchIntegrationTests {
     }
 
     @Test
-    void nameSuggestionsMatchSubstringsIgnoreCaseAndEscapeWildcards() {
-        games.save(new Game("Hollow Knight", null));
-        games.save(new Game("The hOLLow", null));
+    void nameSuggestionsRankExactThenPrefixThenSubstringBeforeApplyingLimit() {
+        for (String name : List.of("Doom II", "Catacombs of Doom", "Doom", "A New Doom", "Doom 3",
+                "Beyond Doom", "Dark Doom", "Brutal Doom")) {
+            games.save(new Game(name, null));
+        }
         games.save(new Game("Unrelated", null));
-        var literal = games.saveAndFlush(new Game("100%_Complete", null));
-        var sort = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
-        var page = org.springframework.data.domain.PageRequest.of(0, 10, sort);
-        assertEquals(List.of("Hollow Knight", "The hOLLow"),
-                games.findByNameContainingIgnoreCase("hOLL", page).stream().map(com.radusclifos.questlog.game.dto.GameSuggestion::name).toList());
-        assertEquals(1, games.findByNameContainingIgnoreCase("holl",
-                org.springframework.data.domain.PageRequest.of(0, 1, sort)).size());
-        assertEquals(List.of(literal.getId()), games.findByNameContainingIgnoreCase("%_", page)
-                .stream().map(com.radusclifos.questlog.game.dto.GameSuggestion::id).toList());
-        assertTrue(games.findByNameContainingIgnoreCase("not present", page).isEmpty());
+        assertEquals(List.of("Doom", "Doom 3", "Doom II", "A New Doom", "Beyond Doom"),
+                games.findSuggestionsByName("dOoM", 5).stream()
+                        .map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void nameSuggestionsTreatWildcardsLiterally() {
+        games.save(new Game("100xComplete", null));
+        var literal = games.save(new Game("100%_Complete", null));
+        var punctuation = games.saveAndFlush(new Game("Puzzle!\\Path", null));
+        for (String query : List.of("%", "_", "%_")) {
+            assertEquals(List.of(literal.getId()), games.findSuggestionsByName(query, 10)
+                    .stream().map(GameSuggestion::id).toList(), query);
+        }
+        assertEquals(List.of(punctuation.getId()), games.findSuggestionsByName("!\\", 10)
+                .stream().map(GameSuggestion::id).toList());
+        assertTrue(games.findSuggestionsByName("not present", 10).isEmpty());
+    }
+
+    @Test
+    void nameSuggestionsPrioritizeOrderedWordsAndFewerExtraWordsBeforeTypos() {
+        for (String name : List.of("A League of Legends", "League of Legends", "Legends of the League",
+                "League Legend", "League of Heroes", "League Legends Online")) {
+            games.save(new Game(name, null));
+        }
+
+        assertEquals(List.of("League Legends Online", "League of Legends", "A League of Legends",
+                        "Legends of the League", "League Legend"),
+                games.findSuggestionsByName("league legends", 5).stream().map(GameSuggestion::name).toList());
+        assertEquals(List.of("League Legends Online", "League of Legends"),
+                games.findSuggestionsByName("league legends", 2).stream().map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void nameSuggestionsAcceptOnlyTheLastWordAsAPrefixInOrderedTitleWords() {
+        for (String name : List.of("League of Legends", "Z League of Legend", "League of Superlegends",
+                "Legends of the League", "Leagues of Legends")) {
+            games.save(new Game(name, null));
+        }
+
+        assertEquals(List.of("Z League of Legend", "League of Legends"),
+                games.findSuggestionsByName("league legend", 5).stream().map(GameSuggestion::name).toList());
+        assertEquals(List.of("League of Legends", "Z League of Legend"),
+                games.findSuggestionsByName("league leg", 5).stream().map(GameSuggestion::name).toList());
+        assertTrue(games.findSuggestionsByName("leagu leg", 5).isEmpty());
+        assertTrue(games.findSuggestionsByName("league le", 5).isEmpty());
+    }
+
+    @Test
+    void nameSuggestionsAcceptMissingPunctuation() {
+        games.save(new Game("NieR:Automata", null));
+        games.save(new Game("Baldur’s Gate 3", null));
+        games.save(new Game("Dragon's Dogma", null));
+
+        assertEquals(List.of("NieR:Automata"),
+                games.findSuggestionsByName("nier automata", 5).stream().map(GameSuggestion::name).toList());
+        for (String query : List.of("baldurs", "baldurs gate 3", "baldur's gate")) {
+            assertEquals(List.of("Baldur’s Gate 3"),
+                    games.findSuggestionsByName(query, 5).stream().map(GameSuggestion::name).toList(), query);
+        }
+        assertEquals(List.of("Dragon's Dogma"),
+                games.findSuggestionsByName("dragons dog", 5).stream().map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void nameSuggestionsHandleOneEditAndAdjacentTranspositions() {
+        games.save(new Game("Hades", null));
+        games.save(new Game("Doom", null));
+
+        for (String query : List.of("Hdaes", "Haes", "Hadess", "Hadesz", "Hadez")) {
+            assertEquals(List.of("Hades"),
+                    games.findSuggestionsByName(query, 5).stream().map(GameSuggestion::name).toList(), query);
+        }
+        assertTrue(games.findSuggestionsByName("Dom", 5).isEmpty());
+        assertTrue(games.findSuggestionsByName("Hxezz", 5).isEmpty());
     }
 
     private Entry entry(User user, String title, Double score, EntryStatus status) {

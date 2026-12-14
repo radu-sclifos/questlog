@@ -10,7 +10,7 @@ import org.springframework.validation.annotation.Validated;
 public record PublicReadRateLimitProperties(
         @DefaultValue("60") @Positive int windowSeconds,
         @DefaultValue("10000") @Positive int maxClientsPerOperation,
-        @DefaultValue("30") @Positive int libraryRequests,
+        @DefaultValue("40") @Positive int libraryRequests,
         @DefaultValue("20") @Positive int profileRequests,
         @DefaultValue("60") @Positive int avatarRequests,
         @DefaultValue("30") @Positive int csrfRequests,

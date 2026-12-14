@@ -2,9 +2,9 @@
 
 ## Setup and commands
 
-Run commands from `frontend/`. Use Node.js 24.15 or newer on the Node 24 line
-(the current jsdom dependency also supports Node 22.22.2+ and Node 26+).
-The project declares npm 11.19.1 in `package.json`.
+Run commands from `frontend/`. Use Node.js 24.15 or newer on the Node 24 line.
+Angular also supports Node.js 22.22.3 or newer on the Node 22 line and Node.js 26 or newer.
+The project declares npm 11.21.3 in `package.json`.
 
 ```powershell
 npm ci

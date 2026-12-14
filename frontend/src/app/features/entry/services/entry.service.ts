@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { Entry, SaveEntryRequest } from '../models/entry';
 import { EntrySearchCriteria } from '../models/entry-search-criteria';
 import { EntryPage } from '../models/entry-page';
+import { LibraryPage } from '../models/library-page';
 
 @Injectable({ providedIn: 'root' })
 export class EntryService {
@@ -12,6 +13,14 @@ export class EntryService {
 
   search(criteria: EntrySearchCriteria): Observable<EntryPage> {
     return this.http.post<EntryPage>(`${this.url}/search`, criteria);
+  }
+
+  searchLibrary(criteria: EntrySearchCriteria): Observable<LibraryPage> {
+    return this.http.post<LibraryPage>(`${this.url}/library/search`, criteria);
+  }
+
+  getAddOns(parentId: number, criteria: EntrySearchCriteria): Observable<Entry[]> {
+    return this.http.post<Entry[]>(`${this.url}/library/${parentId}/add-ons`, criteria);
   }
 
   findById(id: number): Observable<Entry> {

@@ -1,11 +1,19 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, model, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Entry } from '../../models/entry';
 import { ENTRY_OWNERSHIP_LABELS } from '../../models/entry-labels';
 
 import { EntryStatusBadge } from '../entry-status-badge/entry-status-badge';
 
+// Match complete, single-line spans of supported formatting.
+const noteFormatting = new RegExp([
+  /(?<!\*)\*\*(?![\s*])([^*\r\n]+?)(?<!\s)\*\*(?!\*)/.source,
+  /(?<!\*)\*(?![\s*])([^*\r\n]+?)(?<!\s)\*(?!\*)/.source,
+  /(?<!~)~~(?![\s~])([^~\r\n]+?)(?<!\s)~~(?!~)/.source,
+].join('|'), 'g');
+
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [EntryStatusBadge, RouterLink],
   selector: 'app-entry-card',
   templateUrl: './entry-card.html',
@@ -15,11 +23,38 @@ import { EntryStatusBadge } from '../entry-status-badge/entry-status-badge';
 export class EntryCard {
   readonly entry = input.required<Entry>();
   readonly canEdit = input(false);
+  readonly compact = input(false);
+  readonly contextOnly = input(false);
+  readonly expanded = model(false);
   readonly editRequested = output<Entry>();
   readonly deleteRequested = output<Entry>();
 
-  protected readonly expanded = signal(false);
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
+  protected readonly noteParts = computed(() => {
+    const notes = this.entry().notes || '-';
+    const parts: { style: 'plain' | 'bold' | 'italic' | 'strike'; text: string }[] = [];
+    let offset = 0;
+    for (const match of notes.matchAll(noteFormatting)) {
+      if (match.index > offset) {
+        parts.push({ style: 'plain', text: notes.slice(offset, match.index) });
+      }
+
+      const [marked, bold, italic, strike] = match;
+      if (bold !== undefined) {
+        parts.push({ style: 'bold', text: bold });
+      } else if (italic !== undefined) {
+        parts.push({ style: 'italic', text: italic });
+      } else {
+        parts.push({ style: 'strike', text: strike });
+      }
+      offset = match.index + marked.length;
+    }
+
+    if (offset < notes.length) {
+      parts.push({ style: 'plain', text: notes.slice(offset) });
+    }
+    return parts;
+  });
 
   private readonly failedCoverId = signal<string | null>(null);
 

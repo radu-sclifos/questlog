@@ -3,6 +3,7 @@ package com.radusclifos.questlog.entry.controller;
 import com.radusclifos.questlog.entry.dto.EntryDto;
 import com.radusclifos.questlog.entry.dto.EntryPage;
 import com.radusclifos.questlog.entry.dto.EntrySearchCriteria;
+import com.radusclifos.questlog.entry.dto.LibraryPage;
 import com.radusclifos.questlog.entry.dto.SaveEntryRequest;
 import com.radusclifos.questlog.entry.service.EntryService;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/entries")
@@ -27,6 +29,16 @@ public class EntryController {
     @PostMapping("/search")
     public EntryPage search(@Valid @RequestBody EntrySearchCriteria searchCriteria) {
         return entryService.search(searchCriteria);
+    }
+
+    @PostMapping("/library/search")
+    public LibraryPage searchLibrary(@Valid @RequestBody EntrySearchCriteria searchCriteria) {
+        return entryService.searchLibrary(searchCriteria);
+    }
+
+    @PostMapping("/library/{parentId}/add-ons")
+    public List<EntryDto> getAddOns(@PathVariable Long parentId, @Valid @RequestBody EntrySearchCriteria searchCriteria) {
+        return entryService.getAddOns(parentId, searchCriteria);
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, PRIMARY_OUTLET, Router, UrlTree } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -10,6 +10,7 @@ import { EntryStatusBadge } from '../../../entry/components/entry-status-badge/e
 import { EntryStatus } from '../../../entry/models/entry';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-login',
   imports: [ReactiveFormsModule, EntryStatusBadge, Logo],
   templateUrl: './login.html',

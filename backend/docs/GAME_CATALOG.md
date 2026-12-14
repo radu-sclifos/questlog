@@ -73,6 +73,27 @@ Persist reference rows, games, company involvements and relations explicitly in
 that order. Inverse collections are read after reload; callers managing an
 already loaded graph must also maintain its in-memory consistency.
 
+## Library grouping
+
+`POST /api/entries/library/search` accepts the same criteria as the flat
+`POST /api/entries/search`. Each item carries the top-level `entry`, an
+`entryMatches` flag, the matching `addOnCount`, and the matching `addOns`.
+Without filters, `addOns` is null. The client can retrieve all of a group's
+add-ons in one request through `POST /api/entries/library/{parentId}/add-ons`,
+using the same criteria and the parent entry's ID. Both entries must belong to
+the requested library.
+
+DLC and expansion relations take precedence over a reverse `PARENT_GAME` link
+supported by the corresponding game type. Standalone expansions, entries without
+their parent in the library, and entries with ambiguous parent links stay
+top-level. The library displays one level of add-ons.
+
+The database filters and sorts entry IDs. The library service groups those IDs
+and pages the top-level results before loading entry details. A matching parent
+sets the group's sort position. A parent included for context takes the position
+of its first matching add-on. Counts and page boundaries refer to top-level
+results. The flat endpoint still returns individual entries for direct lookups.
+
 ## Database and verification
 
 V1__baseline.sql creates the complete application, catalog, pending relations and Spring Batch schema from scratch. It contains the final table definitions and constraints, without historical ALTER or data migration statements. This consolidated history requires an empty database, including flyway_schema_history. Hibernate remains configured with ddl-auto=validate.
@@ -99,10 +120,23 @@ All game and company APIs require an active QuestLog session. POST /games/search
 also requires a CSRF token. It accepts SearchCriteria and returns items, page, size,
 totalElements and totalPages. Search fields use entity names (name, genres.id,
 series.id). Response items use name rather than the previous title field.
-GET /games/suggestions?name=Holl&limit=10 returns a list of suggestions containing the
-text anywhere in the name, ignoring case. Names are trimmed and must not be blank;
-limit defaults to 10 and must be at least 1. Results are sorted by name and
-ID without a total count. Wildcards in the supplied name are treated literally.
+`GET /games/suggestions?name=Holl&limit=10` returns case-insensitive suggestions.
+The search trims surrounding whitespace and requires a nonblank name. The limit
+defaults to 10 and must be at least 1. Exact matches come first, followed by
+prefix and substring matches. These matches treat search text literally.
+
+The word search ignores straight and curly apostrophes and treats other punctuation
+as word separators. For example, `baldurs gate 3` finds `Baldur’s Gate 3`. For
+queries with multiple words or one word of at least three characters, any remaining
+slots can include titles with all the queried words, even when other words appear
+between them. The query favors the same word order, then titles with fewer extra
+words. If the words appear in order, the final search word may match the start
+of a title word once it has at least three letters or digits. For example,
+`league legend` can suggest `League of Legends`. A final fallback accepts one
+inserted, omitted, substituted, or adjacent swapped character against the whole
+title, for queries with at least four letters
+or digits and titles and queries up to 255 characters. Ties use case-insensitive
+name and ID. The response has no total count.
 
 ## Game responses
 

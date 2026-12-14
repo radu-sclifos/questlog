@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { Badge, BadgeSize, BadgeTone } from '../../../../shared/badge/badge';
 import { EntryStatus } from '../../models/entry';
 import { ENTRY_STATUS_LABELS } from '../../models/entry-labels';
@@ -14,6 +14,7 @@ const STATUS_TONES = {
 } as const satisfies Record<EntryStatus, BadgeTone>;
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-status-badge',
   imports: [Badge],
   template: `<app-badge [tone]="tone()" [size]="size()">{{ label() }}</app-badge>`,

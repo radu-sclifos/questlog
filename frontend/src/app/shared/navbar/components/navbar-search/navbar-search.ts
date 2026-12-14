@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, ElementRef, HostListener, inject, output, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { catchError, filter, map, of, startWith, switchMap, timer } from 'rxjs';
@@ -25,6 +25,7 @@ interface SearchResult {
 const emptyResults = { items: [] as SearchResult[], loading: false, error: false };
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-navbar-search',
   imports: [RouterLink, GameSearchResult],
   templateUrl: './navbar-search.html',

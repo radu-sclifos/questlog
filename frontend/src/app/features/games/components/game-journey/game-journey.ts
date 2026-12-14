@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, effect, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { AuthService } from '../../../auth/services/auth.service';
 import { EntryService } from '../../../entry/services/entry.service';
 import { Entry } from '../../../entry/models/entry';
@@ -10,6 +10,7 @@ import { ToastService } from '../../../../shared/toast/toast.service';
 import { Game } from '../../models/game';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-game-journey',
   imports: [EntryStatusBadge, EntryEditorDialog],
   templateUrl: './game-journey.html',

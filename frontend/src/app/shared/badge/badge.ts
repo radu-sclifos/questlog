@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 export type BadgeTone = 'green' | 'sky' | 'violet' | 'slate' | 'blue' | 'amber' | 'teal' | 'rose' | 'beige';
 export type BadgeSize = 'sm' | 'md';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-badge',
   template: `<span
     class="badge questlog-badge"

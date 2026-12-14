@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, of, Subject, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -13,6 +13,7 @@ import { ENTRY_OWNERSHIP_LABELS, ENTRY_STATUS_LABELS } from '../../models/entry-
 import { EntryService } from '../../services/entry.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-editor-dialog',
   imports: [ReactiveFormsModule, GameSearchResult],
   templateUrl: './entry-editor-dialog.html',
@@ -51,6 +52,7 @@ export class EntryEditorDialog {
   protected readonly ownerships = Object.values(EntryOwnership);
   protected readonly statusLabels = ENTRY_STATUS_LABELS;
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
+  protected readonly notesLimit = 700;
 
   protected readonly form = new FormGroup({
     platformId: new FormControl<number | null>(null),
@@ -76,12 +78,19 @@ export class EntryEditorDialog {
     achievementsTotal: new FormControl<number | null>(null, [
       Validators.min(0), Validators.max(2147483647), Validators.pattern(/^\d+$/),
     ]),
-    notes: new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) }),
+    notes: new FormControl('', {
+      nonNullable: true,
+      validators: (control) => [...control.value].length > this.notesLimit ? { maxlength: true } : null,
+    }),
   }, { validators: (control) => {
     const { achievementsUnlocked, achievementsTotal } = control.value;
     return achievementsUnlocked != null && achievementsTotal != null && achievementsUnlocked > achievementsTotal
       ? { achievementsOrder: true } : null;
   } });
+
+  protected get notesLength(): number {
+    return [...this.form.controls.notes.value].length;
+  }
 
   constructor() {
     // Changing or closing the game cancels any pending platform request.

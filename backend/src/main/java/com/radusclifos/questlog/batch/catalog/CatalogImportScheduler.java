@@ -12,10 +12,10 @@ public class CatalogImportScheduler {
     private final CatalogImportLauncher launcher;
     private final CatalogImportProperties properties;
 
-    @Scheduled(cron = "0 0 3 * * *", zone = "Europe/Rome")
+    @Scheduled(cron = "${questlog.catalog-import.cron}", zone = "Europe/Rome")
     public void synchronizeCatalog() {
         try {
-            // Nightly synchronization must not inherit the startup test page limit.
+            // Scheduled synchronization must not inherit the startup test page limit.
             var execution = launcher.start(properties.pageSize(), 0);
             if (execution.getStatus() == BatchStatus.COMPLETED) {
                 log.info("Scheduled catalog import execution {} completed", execution.getId());

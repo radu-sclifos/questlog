@@ -2,8 +2,10 @@
 
 ## Running the suite
 
-Requirements: Java 25 and a running Docker-compatible runtime supporting Linux
-containers (for example Docker Desktop). Maven is provided by the wrapper.
+Requirements: Java 25 with the security update for
+[CVE-2026-114938](https://adoptium.net/en-GB/news/2026/11/temurin-november-2026-cspu-java4shell)
+(Temurin 25.0.5.1+2 or later) and a running Docker-compatible runtime supporting
+Linux containers (for example Docker Desktop). Maven is provided by the wrapper.
 The first run downloads Maven dependencies and container images.
 
 From `backend/`, run:
@@ -97,7 +99,7 @@ the Maven plugin applies to Maven executions.
 - The focused Batch infrastructure test owns a separate container in a
   try-with-resources block and applies Flyway programmatically.
 
-The image is pinned to `postgres:17.7-alpine` in `PostgresTestConfiguration`;
+The image is pinned to `postgres:17.12-alpine` in `PostgresTestConfiguration`;
 update that one factory when changing the tested PostgreSQL version. Match the
 production major when choosing the deployment database. No experimental
 `withReuse(true)` or fixed host port is configured.

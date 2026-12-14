@@ -113,7 +113,7 @@ describe('EntryEditorDialog', () => {
     ['playtime', '1.5'],
     ['achievementsUnlocked', '-1'],
     ['achievementsTotal', '1.5'],
-    ['notes', 'x'.repeat(2001)],
+    ['notes', 'x'.repeat(701)],
   ])('rejects invalid %s input (%#)', async (name, value) => {
     dialog.close();
     fixture.componentInstance.openForGame(game);
@@ -125,6 +125,21 @@ describe('EntryEditorDialog', () => {
     expect(saveButton().disabled).toBe(true);
     submit();
     expect(entries.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts 700 note characters including formatting and counts emoji as one character', async () => {
+    dialog.close();
+    fixture.componentInstance.openForGame(game);
+    await fixture.whenStable();
+    button('More info').click();
+    await fixture.whenStable();
+    const notes = '**🎮**' + 'x'.repeat(695);
+    input('notes', notes);
+    await fixture.whenStable();
+    expect(root.textContent).toContain('700/700');
+    expect(saveButton().disabled).toBe(false);
+    submit();
+    expect(entries.create).toHaveBeenCalledWith(expect.objectContaining({ notes }));
   });
 
   it('rejects unlocked achievements above the total and shows the validation message', async () => {

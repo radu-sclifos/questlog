@@ -6,6 +6,7 @@ import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.validator.constraints.CodePointLength;
 
 @Getter
 @Setter
@@ -20,7 +21,7 @@ public class SaveEntryRequest {
     @DecimalMax("10.0")
     private Double score;
 
-    @Size(max = 2000)
+    @CodePointLength(max = 700)
     private String notes;
 
     private EntryStatus status;

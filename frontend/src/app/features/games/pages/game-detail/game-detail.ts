@@ -1,6 +1,6 @@
 import { DatePipe, ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -27,6 +27,7 @@ const RELATION_LABELS: Record<GameRelationType, string> = {
 };
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-game-detail',
   imports: [DatePipe, RouterLink, GameCover, GameJourney, ExpandableText],
   templateUrl: './game-detail.html',

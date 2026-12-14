@@ -17,7 +17,7 @@ conventions change, without turning them into an activity log.
 
 ## Stack and observed conventions
 
-- Angular 21.2, TypeScript 5.9, RxJS 7.8; standalone components, no NgModules.
+- Angular 22.3, TypeScript 6.0, RxJS 7.8; standalone components, no NgModules.
 - Component filenames omit the `.component` suffix: `entry-card.ts/.html/.scss`.
 - Dependency injection with `inject()`; local state with `signal()` and derived
   state with `computed()`; communication with `input()` / `output()`, references with `viewChild()`.
@@ -39,7 +39,7 @@ conventions change, without turning them into an activity log.
 | Navbar search | `src/app/shared/navbar/components/navbar-search/` | Signed-in users only. Games/Users, minimum 3 characters, 300 ms debounce, up to 6 results with images; `/api/games/suggestions` and `/api/users/suggestions?name=...&limit=6`; second row below 768 px |
 | Routes | `src/app/app.routes.ts` | `/login`, `/list/:username`, `/game/:id`, `/company/:id`, `/user/:username`, `/settings/profile`, home redirect |
 | Authentication | `src/app/features/auth/` | Login, session service, interceptor, guards |
-| Library | `src/app/features/entry/pages/entry-list/` | Search, pagination, UI permissions, refresh after CRUD |
+| Library | `src/app/features/entry/pages/entry-list/` | Search, infinite scroll, UI permissions, refresh after CRUD |
 | Entry components | `src/app/features/entry/components/` | Filter header, expandable cards, editor/delete dialogs, status badge |
 | Entry API | `src/app/features/entry/services/entry.service.ts` | Search and CRUD |
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
@@ -64,26 +64,31 @@ conventions change, without turning them into an activity log.
   timeout; it distinguishes anonymous sessions (401) from service unavailability.
   Login is form-urlencoded at `/api/auth/login`; logout uses `/api/auth/logout`.
 - The interceptor handles `/api/`: before each mutation it fetches a fresh token
-  from `/api/auth/csrf`; `POST /api/entries/search` is excluded. It handles 401s
+  from `/api/auth/csrf`; public entry and library search POSTs are excluded. It handles 401s
   with exceptions for `/api/auth/login`, `/api/me`, and public entry search. Do not replace this flow with JWT.
 - Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
-- Entry search uses `POST /api/entries/search` with `EntrySearchCriteria(username)`.
-  Filtering and sorting run on the backend; game names use `game.name`.
-  `switchMap` replaces previous requests. The initial page is 0 and UI page size
-  is 25; filter changes reset the page. Deleting the last item on a page triggers
-  a request for the last valid page.
+- The public library uses `POST /api/entries/library/search` with
+  `EntrySearchCriteria(username)`. Filters and sorting run on the backend.
+  The page size counts top-level cards. Cards load add-ons on first opening
+  with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
+  them. Groups that only matched via add-ons open automatically. One add-on's
+  details can be open at a time across the library.
+  `switchMap` replaces previous requests. The UI appends 25 top-level groups at a time
+  as the bottom control nears the viewport. Changing search criteria resets the
+  list to page 0. After CRUD, the UI refreshes the loaded range in requests of
+  up to 100 groups and anchors scroll to a nearby surviving card.
 - Library layout: View profile opens the library owner's public profile.
-  Add a game appears beside it for the owner. Pagination is vertically sticky
-  on desktop and fixed at the bottom on mobile. `ResizeObserver` updates its
-  height for centering.
+  Add a game appears beside it for the owner.
 - The editor and delete confirmation use native `<dialog>` elements
   (`showModal()` / `close()`). Repeated submissions and closing are blocked while saving/deleting.
 - Entries require a selected game and nonblank title text; rating is optional,
-  0–10; playtime is an optional nonnegative integer; notes allow up to 2000 characters.
+  0–10; playtime is an optional nonnegative integer; notes allow up to 700 Unicode code points,
+  including formatting markers. Expanded cards render inline `**bold**`, `*italic*`, and
+  `~~strikethrough~~` and preserve line breaks.
   Suggestion input uses `trim()`; empty notes are sent as null.
   Status and ownership are optional enum selections; labels live in `entry-labels.ts`.
 - The editor emits `savedEntry` with the entry returned by the backend. The library

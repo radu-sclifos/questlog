@@ -1,6 +1,6 @@
 import { NgTemplateOutlet, ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -22,6 +22,7 @@ import { Company, CompanyRole } from '../../models/company';
 import { CompanyService } from '../../services/company.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-company-detail',
   imports: [RouterLink, GameCover, NgTemplateOutlet],
   templateUrl: './company-detail.html',

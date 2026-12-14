@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
@@ -9,6 +9,7 @@ import { PublicProfile } from '../../models/public-profile';
 import { ProfileService } from '../../services/profile.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-profile-settings',
   imports: [ChangePassword, ProfileEditor, RouterLink],
   templateUrl: './profile-settings.html',

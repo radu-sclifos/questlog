@@ -5,7 +5,7 @@ Source code takes precedence over this guide: inspect relevant files before edit
 
 ## Architecture and conventions
 
-- Java 25, Spring Boot 4.1.2, Spring MVC, Spring Security, Spring Data JPA,
+- Java 25, Spring Boot 4.2.0, Spring MVC, Spring Security, Spring Data JPA,
   PostgreSQL, Flyway, and Spring Batch. See `pom.xml` for versions.
 - A monolith with APIs and IGDB imports in the same application and database.
   Packages are organized by feature, with controllers, services, repositories, DTOs, and mappers.
@@ -48,11 +48,13 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   log in, search a library, and read public profiles and avatars. Catalog APIs
   and user suggestions require an enabled account. A protected request from a
   disabled account invalidates its session and returns 401 once CSRF checks pass.
-  `POST /entries/search` is exempt from CSRF. `POST /games/search` requires a token.
+  The flat and grouped library search POSTs and the add-ons read are exempt from
+  CSRF and share the library-search quota. `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
-  The limiter uses the socket peer by default. For tunnel deployments, see the
-  trusted proxy configuration in [the pre-release guide](docs/QuestLog-instructions-pre-release.md).
+  Leave `QUESTLOG_TRUSTED_PROXY_ADDRESS` unset locally. Keep forwarded header
+  handling disabled so `ClientIpResolver` can verify the socket peer. It accepts
+  a single valid `CF-Connecting-IP` only from the configured NGINX address.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include
@@ -63,15 +65,18 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   constraint violation to 409. Do not replace concurrent-write protection with only a preflight query.
 - If provided, `platformId` must belong to the game. Achievement counts are optional
   and nonnegative; unlocked cannot exceed total when both are present.
-- Ratings are optional and range from 0 to 10; notes allow up to 2000 characters.
+- Ratings are optional and range from 0 to 10. Notes allow up to 700 Unicode code points,
+  including formatting markers. Flyway V2 truncates longer existing notes to this limit.
   Do not assume the backend rejects negative playtime: `SaveEntryRequest` declares no minimum constraint.
 - `EntryDto` includes a compact `EntryGameDto`; do not load the full `GameDto` for entries.
 - Search runs in the database before pagination. Paths use entity names, such as
   `game.name`. Preserve client-criteria validation, the server-side user filter,
-  and stable sorting; defaults live in `EntrySearchDefaults`.
+  and stable sorting; defaults live in `EntrySearchDefaults`. For grouped library
+  responses, see [Library grouping](docs/GAME_CATALOG.md#library-grouping).
 - Public profiles include statistics, currently playing titles, and favorites.
-  Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. Registration and
-  password recovery endpoints are not currently implemented.
+  Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. The owner creates
+  accounts on request. Public registration is intentionally closed. There is
+  no password recovery endpoint.
 - `PUT /me/password` verifies the current password and replaces its BCrypt hash.
   It requires a session and CSRF. New passwords need at least 6 code points and
   at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.
@@ -80,7 +85,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - The IGDB importer writes the catalog; there is no game-creation endpoint.
   Preserve internal IDs, shared associations, and personal data during upserts.
 - Import execution and recovery assume a single backend instance. The local guard
-  is not a distributed lock. Scheduling is opt-in and runs at 03:00 `Europe/Rome`.
+  is not a distributed lock. Scheduling is opt-in and defaults to Monday at 03:00
+  `Europe/Rome`. See [Catalog synchronization](docs/CATALOG_IMPORT.md).
 
 ## Configuration, schema, and verification
 
