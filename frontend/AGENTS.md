@@ -72,7 +72,8 @@ conventions change, without turning them into an activity log.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
 - The public library uses `POST /api/entries/library/search` with
-  `EntrySearchCriteria(username)`. Filters and sorting run on the backend.
+  `EntrySearchCriteria(username)`. Use `GAME_TITLE_MATCH` on `game.name` for the
+  title input. Filters and sorting run on the backend.
   The page size counts top-level cards. Cards load add-ons on first opening
   with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
   them. Groups that only matched via add-ons open automatically. One add-on's
@@ -135,8 +136,9 @@ In the editor, Status and Reference platform appear side by side on desktop.
 Ownership and Notes are in More info, collapsed each time the dialog opens;
 collapsing it preserves entered values.
 
-Menu panels share global styling in `src/tailwind.css`: `dropdown-panel` for HTML
-menus and `select-panel` for `::picker(select)`, without changing the closed field.
+Use `shared/select/` (`app-select`) with Reactive Forms for the library filters and
+entry editor. The trigger uses daisyUI input styling and the popover uses
+the shared `dropdown-panel` class from `src/tailwind.css`.
 
 Achievements: `Entry` and `SaveEntryRequest` expose `achievementsUnlocked` and
 `achievementsTotal`, optional nonnegative integers. Their inputs appear side by

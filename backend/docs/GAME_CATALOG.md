@@ -125,18 +125,30 @@ The search trims surrounding whitespace and requires a nonblank name. The limit
 defaults to 10 and must be at least 1. Exact matches come first, followed by
 prefix and substring matches. These matches treat search text literally.
 
-The word search ignores straight and curly apostrophes and treats other punctuation
-as word separators. For example, `baldurs gate 3` finds `Baldur’s Gate 3`. For
-queries with multiple words or one word of at least three characters, any remaining
-slots can include titles with all the queried words, even when other words appear
-between them. The query favors the same word order, then titles with fewer extra
-words. If the words appear in order, the final search word may match the start
-of a title word once it has at least three letters or digits. For example,
-`league legend` can suggest `League of Legends`. A final fallback accepts one
-inserted, omitted, substituted, or adjacent swapped character against the whole
-title, for queries with at least four letters
-or digits and titles and queries up to 255 characters. Ties use case-insensitive
-name and ID. The response has no total count.
+When slots remain, V4's `game_title_candidates` uses GIN indexes to narrow the
+catalog by the longest normalized term or by complete short words. Its trigram
+thresholds apply only inside the function. `game_title_rank` then checks each
+candidate. Normalization removes straight and curly apostrophes and treats other
+punctuation as separators, so `baldurs gate 3` can find `Baldur’s Gate 3`.
+
+1. Complete words can have intervening words. In-order matches precede reordered
+   ones. Each occurrence of a repeated term needs its own title word.
+2. In an ordered multi-word query, the last term can be a prefix from three
+   letters, as in `league legend` for `League of Legends`.
+3. Fuzzy matches require words in order. Terms of 4–6 characters allow one
+   edit or adjacent swap, and terms of 7–255 allow up to two edits. Digits and
+   Roman numerals are excluded from typo correction. Literal substring matching
+   still applies. Examples include `wicher 3` and `hollow knigt silk`.
+
+Within the fuzzy tier, higher trigram word similarity wins. Text ties favor
+main games, remakes, remasters, standalone expansions, other or unknown types,
+expansions, then DLC. Remaining ties use fewer title words for the nonliteral
+tiers, then case-insensitive name and ID. The response has no total count.
+
+Entry searches accept `GAME_TITLE_MATCH` on `game.name` with a nonblank string.
+The library uses `game_title_rank` as a predicate within the user's entries,
+without the suggestion limit or type ordering. Status, sorting, grouping and
+pagination still apply. `CONTAINS` retains its literal substring behavior.
 
 ## Game responses
 

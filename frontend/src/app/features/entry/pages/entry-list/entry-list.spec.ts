@@ -123,13 +123,17 @@ describe('EntryList infinite scroll', () => {
     intersect();
     const pending = requestPage(1);
 
-    const status = root.querySelector<HTMLSelectElement>('app-entry-list-header select[formControlName="status"]')!;
-    status.value = EntryStatus.PLAYING;
-    status.dispatchEvent(new Event('change', { bubbles: true }));
+    const search = root.querySelector<HTMLInputElement>('input[formControlName="search"]')!;
+    search.value = '  hollow knigt  ';
+    search.dispatchEvent(new Event('input'));
+    const status = root.querySelector('app-entry-list-header app-select[formControlName="status"]')!;
+    status.querySelector('button')!.click();
+    [...status.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Playing')!.click();
     await harness.fixture.whenStable();
     const filtered = requestPage(0);
     expect(pending.cancelled).toBe(true);
     expect(filtered.request.body.filters).toEqual([
+      { field: 'game.name', operator: 'GAME_TITLE_MATCH', value: 'hollow knigt' },
       { field: 'status', operator: 'EQUAL', value: EntryStatus.PLAYING },
     ]);
     filtered.flush(libraryPage(0, 1, 3));

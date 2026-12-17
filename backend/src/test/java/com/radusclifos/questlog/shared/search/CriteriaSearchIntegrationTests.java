@@ -112,6 +112,17 @@ class CriteriaSearchIntegrationTests {
     }
 
     @Test
+    void titleMatchingIsLimitedToNonblankLibraryTitleFilters() {
+        for (var filter : List.of(
+                new FilterCriteria("notes", FilterOperator.GAME_TITLE_MATCH, "hades"),
+                new FilterCriteria("game.name", FilterOperator.GAME_TITLE_MATCH, " "),
+                new FilterCriteria("game.name", FilterOperator.GAME_TITLE_MATCH, 42))) {
+            assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                    () -> entries.validateCriteria(new SearchCriteria(List.of(filter), List.of())));
+        }
+    }
+
+    @Test
     void nameSuggestionsRankExactThenPrefixThenSubstringBeforeApplyingLimit() {
         for (String name : List.of("Doom II", "Catacombs of Doom", "Doom", "A New Doom", "Doom 3",
                 "Beyond Doom", "Dark Doom", "Brutal Doom")) {
@@ -193,6 +204,54 @@ class CriteriaSearchIntegrationTests {
         }
         assertTrue(games.findSuggestionsByName("Dom", 5).isEmpty());
         assertTrue(games.findSuggestionsByName("Hxezz", 5).isEmpty());
+    }
+
+    @Test
+    void suggestionsCorrectIndividualWordsAndKeepSequelNumbersDistinct() {
+        for (String name : List.of("The Witcher 3: Wild Hunt", "The Witcher 2", "Hollow Knight: Silksong",
+                "Assassin's Creed Odyssey", "Final Fantasy VIII", "Minecraft", "Elden Ring", "Hades")) {
+            games.save(new Game(name, null));
+        }
+        assertEquals(List.of("The Witcher 3: Wild Hunt"), suggestions("wicher 3"));
+        assertEquals(List.of("Hollow Knight: Silksong"), suggestions("hollow knigt silk"));
+        assertEquals(List.of("Assassin's Creed Odyssey"), suggestions("assasin creed odysey"));
+        assertEquals(List.of("Minecraft"), suggestions("minecft"));
+        assertEquals(List.of("Elden Ring"), suggestions("elden rign"));
+        assertEquals(List.of("Elden Ring"), suggestions("rign"));
+        assertEquals(List.of("Elden Ring"), suggestions("rnig"));
+        assertEquals(List.of("Elden Ring"), suggestions("eldenring"));
+        assertEquals(List.of("Hades"), suggestions("hdaes"));
+        assertTrue(suggestions("fantasyy VII").isEmpty());
+        assertTrue(suggestions("wicher 4").isEmpty());
+        assertTrue(suggestions("knigt knigt").isEmpty());
+    }
+
+    @Test
+    void literalMatchesLeadAndMoreSimilarTyposFillTheRemainingSlots() {
+        for (String name : List.of("Hades", "Hades II", "Hadesz Deluxe", "Aadesz")) {
+            games.save(new Game(name, null));
+        }
+        assertEquals(List.of("Hadesz Deluxe", "Hades", "Hades II"),
+                games.findSuggestionsByName("Hadesz", 3).stream().map(GameSuggestion::name).toList());
+    }
+
+    @Test
+    void typeBreaksTextTiesBeforeLimitingButAnExactDlcStillWins() {
+        var dlc = new GameType("DLC_Addon");
+        var main = new GameType("Main Game");
+        em.persist(dlc);
+        em.persist(main);
+        var addon = new Game("Quest Alpha", null);
+        addon.setGameType(dlc);
+        var base = new Game("Quest Alpha II", null);
+        base.setGameType(main);
+        games.saveAllAndFlush(List.of(addon, base));
+        assertEquals(base.getId(), games.findSuggestionsByName("quest", 1).getFirst().id());
+        assertEquals(addon.getId(), games.findSuggestionsByName("quest alpha", 1).getFirst().id());
+    }
+
+    private List<String> suggestions(String query) {
+        return games.findSuggestionsByName(query, 10).stream().map(GameSuggestion::name).toList();
     }
 
     private Entry entry(User user, String title, Double score, EntryStatus status) {

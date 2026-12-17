@@ -10,15 +10,8 @@
       <input type="search" class="min-w-0 grow" placeholder="Search games…" formControlName="search" />
     </label>
 
-    <label>
-      <span class="sr-only">Status</span>
-      <select class="select select-panel select-highlight w-30" formControlName="status">
-        <option value="">All statuses</option>
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ statusLabels[status] }}</option>
-        }
-      </select>
-    </label>
+    <label class="sr-only" for="filter-status">Status</label>
+    <app-select class="w-30" controlId="filter-status" formControlName="status" [options]="statuses" [compact]="true" />
   </div>
 
   <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -40,14 +33,8 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <label class="flex items-center gap-2">
-        <span class="text-sm text-base-content/60">Sort by</span>
-        <select class="select select-panel select-highlight w-22" formControlName="sortBy">
-          <option value="status">Status</option>
-          <option value="game.name">Title</option>
-          <option value="score">Rating</option>
-        </select>
-      </label>
+      <label for="sort-by" class="text-sm text-base-content/60">Sort by</label>
+      <app-select class="w-22" controlId="sort-by" formControlName="sortBy" [options]="sortOptions" [compact]="true" />
 
       <button type="button"
               class="btn btn-square border-base-content/20 bg-base-100 shadow-none hover:border-base-content/40 hover:bg-base-200"

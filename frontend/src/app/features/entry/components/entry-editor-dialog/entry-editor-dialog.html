@@ -55,14 +55,10 @@
         </div>
 
 
-        <label class="fieldset">
-          <span class="fieldset-legend">Status</span>
-          <select class="select select-panel select-below w-full" formControlName="status">
-            @for (status of statuses; track status) {
-              <option [ngValue]="status">{{ statusLabels[status] }}</option>
-            }
-          </select>
-        </label>
+        <div class="fieldset">
+          <label for="entry-status" class="fieldset-legend">Status</label>
+          <app-select controlId="entry-status" formControlName="status" [options]="statuses" />
+        </div>
 
         <label class="fieldset">
           <span class="fieldset-legend">Score</span>
@@ -72,29 +68,8 @@
 
         <div class="fieldset">
           <label for="entry-platform" class="fieldset-legend">Reference platform</label>
-          <select id="entry-platform" class="select select-panel select-below w-full" formControlName="platformId"
-                  [class]="form.controls.platformId.value === null ? 'text-base-content/50' : ''">
-            <option [ngValue]="null" class="text-base-content/50"
-                    [disabled]="platformsLoading() || platformsError() || !form.controls.gameId.value || !platforms().length">
-              @if (platformsLoading()) {
-                Loading platforms...
-              } @else if (platformsError()) {
-                Unable to load platforms
-              } @else if (!form.controls.gameId.value) {
-                Select a game first
-              } @else if (!platforms().length) {
-                No platforms available
-              } @else {
-                Not specified
-              }
-            </option>
-            @if ((platformsLoading() || platformsError()) && editingEntry()?.platform; as platform) {
-              <option [ngValue]="platform.id" class="text-base-content">{{ platform.name }}</option>
-            }
-            @for (platform of platforms(); track platform.id) {
-              <option [ngValue]="platform.id" class="text-base-content">{{ platform.name }}</option>
-            }
-          </select>
+          <app-select controlId="entry-platform" formControlName="platformId" [options]="platformOptions()"
+                      [unavailable]="platformsLoading() || platformsError() || !platforms().length" />
           @if (platformsError()) {
             <button type="button" class="link text-base-content/50 justify-self-start"
                     (click)="retryPlatforms()">Retry
@@ -126,14 +101,10 @@
           </div>
           @if (showMoreInfo()) {
             <div class="mt-3 grid gap-4 sm:grid-cols-2">
-              <label class="fieldset">
-                <span class="fieldset-legend">Ownership</span>
-                <select class="select select-panel select-below w-full" formControlName="ownership">
-                  @for (ownership of ownerships; track ownership) {
-                    <option [ngValue]="ownership">{{ ownershipLabels[ownership] }}</option>
-                  }
-                </select>
-              </label>
+              <div class="fieldset">
+                <label for="entry-ownership" class="fieldset-legend">Ownership</label>
+                <app-select controlId="entry-ownership" formControlName="ownership" [options]="ownerships" />
+              </div>
 
               <div class="fieldset">
                 <span class="fieldset-legend">Achievements</span>

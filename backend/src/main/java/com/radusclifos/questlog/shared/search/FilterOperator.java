@@ -4,6 +4,7 @@ public enum FilterOperator {
 
     EQUAL,
     CONTAINS,
+    GAME_TITLE_MATCH,
     GREATER_THAN,
     LESS_THAN,
     IN,

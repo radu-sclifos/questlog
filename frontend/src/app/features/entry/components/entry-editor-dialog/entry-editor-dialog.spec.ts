@@ -127,6 +127,54 @@ describe('EntryEditorDialog', () => {
     expect(entries.create).not.toHaveBeenCalled();
   });
 
+  it('keeps the saved platform on failure and submits a numeric ID after retry', async () => {
+    const platforms = vi.mocked(TestBed.inject(GameService).platforms);
+    const pending = new Subject<{ id: number; name: string }[]>();
+    const pc = { id: 6, name: 'PC (Microsoft Windows)' };
+    platforms.mockReturnValueOnce(pending).mockReturnValueOnce(of([pc, { id: 167, name: 'PlayStation 5' }]));
+    dialog.close();
+    fixture.componentInstance.open({ ...saved, platform: pc });
+    await fixture.whenStable();
+    const trigger = root.querySelector<HTMLButtonElement>('#entry-platform')!;
+    expect(trigger.disabled).toBe(true);
+    expect(trigger.textContent).toContain(pc.name);
+    pending.error(new Error('Unavailable'));
+    await fixture.whenStable();
+    expect(trigger.textContent).toContain(pc.name);
+    button('Retry').click();
+    await fixture.whenStable();
+    expect(trigger.disabled).toBe(false);
+    trigger.click();
+    button('PlayStation 5').click();
+    submit();
+    expect(entries.update).toHaveBeenCalledWith(saved.id, expect.objectContaining({ platformId: 167 }));
+  });
+
+  it('cancels keyboard navigation without closing the editor and can clear the platform', async () => {
+    const pc = { id: 6, name: 'PC (Microsoft Windows)' };
+    vi.mocked(TestBed.inject(GameService).platforms).mockReturnValue(of([pc]));
+    dialog.close();
+    fixture.componentInstance.openForGame(game);
+    await fixture.whenStable();
+    const trigger = root.querySelector<HTMLButtonElement>('#entry-platform')!;
+    const press = (key: string) => trigger.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    trigger.click();
+    press('End');
+    expect(press('Escape')).toBe(false);
+    await fixture.whenStable();
+    expect(trigger.textContent).toContain('Not specified');
+    expect(dialog.open).toBe(true);
+    press('ArrowDown');
+    press('ArrowDown');
+    press('Enter');
+    await fixture.whenStable();
+    expect(trigger.textContent).toContain(pc.name);
+    press('Home');
+    press('Enter');
+    submit();
+    expect(entries.create).toHaveBeenCalledWith(expect.objectContaining({ platformId: null }));
+  });
+
   it('accepts 700 note characters including formatting and counts emoji as one character', async () => {
     dialog.close();
     fixture.componentInstance.openForGame(game);
