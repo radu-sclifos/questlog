@@ -1,3 +1,4 @@
+import { Select } from '../../../../shared/select/select';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, ElementRef, inject, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { EntryService } from '../../services/entry.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-editor-dialog',
-  imports: [ReactiveFormsModule, GameSearchResult],
+  imports: [Select, ReactiveFormsModule, GameSearchResult],
   templateUrl: './entry-editor-dialog.html',
 })
 export class EntryEditorDialog {
@@ -48,10 +49,22 @@ export class EntryEditorDialog {
   protected readonly editingEntry = signal<Entry | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
-  protected readonly statuses = Object.values(EntryStatus);
-  protected readonly ownerships = Object.values(EntryOwnership);
-  protected readonly statusLabels = ENTRY_STATUS_LABELS;
-  protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
+  protected readonly statuses = Object.values(EntryStatus).map(value => ({ value, label: ENTRY_STATUS_LABELS[value] }));
+  protected readonly ownerships = Object.values(EntryOwnership).map(value => ({ value, label: ENTRY_OWNERSHIP_LABELS[value] }));
+  protected readonly platformOptions = computed(() => {
+    const current = this.editingEntry()?.platform;
+    const pending = this.platformsLoading() || this.platformsError();
+    const platforms = pending && current ? [current] : this.platforms();
+    let label = 'Not specified';
+    if (this.platformsLoading()) label = 'Loading platforms...';
+    else if (this.platformsError()) label = 'Unable to load platforms';
+    else if (!this.form.controls.gameId.value) label = 'Select a game first';
+    else if (!platforms.length) label = 'No platforms available';
+    return [
+      { value: null, label },
+      ...platforms.map(platform => ({ value: platform.id, label: platform.name })),
+    ];
+  });
   protected readonly notesLimit = 700;
 
   protected readonly form = new FormGroup({

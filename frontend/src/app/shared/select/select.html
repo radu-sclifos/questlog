@@ -1,0 +1,26 @@
+<button #trigger type="button" class="input flex w-full cursor-pointer items-center justify-between gap-1 text-left"
+        [class]="open() ? 'border-primary outline-2 outline-offset-2 outline-primary' : ''"
+        [id]="controlId()" [disabled]="disabled() || unavailable() || !options().length"
+        (click)="toggle()" (keydown)="keydown($event)" (blur)="touched()">
+  <span class="truncate" [class.text-base-content/50]="value() === null">{{ selected()?.label }}</span>
+  <svg class="size-3 shrink-0" [class.rotate-180]="open()" viewBox="0 0 12 12" fill="currentColor">
+    <path d="M2 4h8L6 8z"/>
+  </svg>
+</button>
+<div #panel popover="manual" class="dropdown-panel fixed inset-auto m-0 overflow-y-auto overscroll-contain p-1.5 text-sm font-normal">
+  @for (item of options(); track item.value) {
+    <button type="button" tabindex="-1"
+            class="flex w-full cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5 text-left wrap-anywhere"
+            [class]="compact() && item.value === value() ? 'bg-primary text-primary-content' : 'hover:bg-base-content/10'"
+            [class.bg-base-content/10]="active() === $index && (!compact() || item.value !== value())"
+            [class.text-base-content/50]="item.value === null"
+            (mousedown)="$event.preventDefault()" (click)="choose(item)">
+      @if (!compact()) {
+        <svg class="size-4 shrink-0" [class.invisible]="item.value !== value()" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="m3 8 3 3 7-8"/>
+        </svg>
+      }
+      {{ item.label }}
+    </button>
+  }
+</div>

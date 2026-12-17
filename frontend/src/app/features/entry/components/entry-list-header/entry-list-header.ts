@@ -1,3 +1,4 @@
+import { Select } from '../../../../shared/select/select';
 import { Component, effect, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValueChangeEvent } from '@angular/forms';
@@ -11,7 +12,7 @@ import { FilterOperator } from '../../../../shared/search/filter-criteria';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-entry-list-header',
-  imports: [ReactiveFormsModule],
+  imports: [Select, ReactiveFormsModule],
   templateUrl: './entry-list-header.html',
   host: { class: 'block' },
 })
@@ -27,8 +28,15 @@ export class EntryListHeader {
     sortDirection: SortDirection.ASC,
   });
 
-  protected readonly statuses = Object.values(EntryStatus);
-  protected readonly statusLabels = ENTRY_STATUS_LABELS;
+  protected readonly statuses = [
+    { value: '', label: 'All statuses' },
+    ...Object.values(EntryStatus).map(value => ({ value, label: ENTRY_STATUS_LABELS[value] })),
+  ];
+  protected readonly sortOptions = [
+    { value: 'status', label: 'Status' },
+    { value: 'game.name', label: 'Title' },
+    { value: 'score', label: 'Rating' },
+  ];
   protected readonly SortDirection = SortDirection;
 
   constructor() {

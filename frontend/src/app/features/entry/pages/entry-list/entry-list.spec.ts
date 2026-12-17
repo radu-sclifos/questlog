@@ -126,9 +126,9 @@ describe('EntryList infinite scroll', () => {
     const search = root.querySelector<HTMLInputElement>('input[formControlName="search"]')!;
     search.value = '  hollow knigt  ';
     search.dispatchEvent(new Event('input'));
-    const status = root.querySelector<HTMLSelectElement>('app-entry-list-header select[formControlName="status"]')!;
-    status.value = EntryStatus.PLAYING;
-    status.dispatchEvent(new Event('change', { bubbles: true }));
+    const status = root.querySelector('app-entry-list-header app-select[formControlName="status"]')!;
+    status.querySelector('button')!.click();
+    [...status.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Playing')!.click();
     await harness.fixture.whenStable();
     const filtered = requestPage(0);
     expect(pending.cancelled).toBe(true);

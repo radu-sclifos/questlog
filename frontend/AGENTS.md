@@ -136,8 +136,9 @@ In the editor, Status and Reference platform appear side by side on desktop.
 Ownership and Notes are in More info, collapsed each time the dialog opens;
 collapsing it preserves entered values.
 
-Menu panels share global styling in `src/tailwind.css`: `dropdown-panel` for HTML
-menus and `select-panel` for `::picker(select)`, without changing the closed field.
+Use `shared/select/` (`app-select`) with Reactive Forms for the library filters and
+entry editor. The trigger uses daisyUI input styling and the popover uses
+the shared `dropdown-panel` class from `src/tailwind.css`.
 
 Achievements: `Entry` and `SaveEntryRequest` expose `achievementsUnlocked` and
 `achievementsTotal`, optional nonnegative integers. Their inputs appear side by
