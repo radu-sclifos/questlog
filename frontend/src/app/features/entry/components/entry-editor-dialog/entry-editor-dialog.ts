@@ -4,13 +4,14 @@ import { Component, computed, ElementRef, inject, output, signal, viewChild, Cha
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, of, Subject, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../auth/services/auth.service';
 import { GameService } from '../../../games/services/game.service';
 import { GameSearchResult } from '../../../games/components/game-search-result/game-search-result';
 import { Platform } from '../../../games/models/platform';
 import { sortPlatforms } from '../../../games/models/platform-order';
 import { GameSuggestion } from '../../../games/models/game-suggestion';
 import { Entry, EntryOwnership, EntryStatus, SaveEntryRequest } from '../../models/entry';
-import { ENTRY_OWNERSHIP_LABELS, ENTRY_STATUS_LABELS } from '../../models/entry-labels';
+import { OWNERSHIP_OPTIONS, STATUS_OPTIONS } from '../../models/entry-labels';
 import { EntryService } from '../../services/entry.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { EntryService } from '../../services/entry.service';
 export class EntryEditorDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  private readonly auth = inject(AuthService);
   private readonly entryService = inject(EntryService);
   private readonly gameService = inject(GameService);
   private readonly suggestionQueries = new Subject<string | null>();
@@ -49,8 +51,8 @@ export class EntryEditorDialog {
   protected readonly editingEntry = signal<Entry | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
-  protected readonly statuses = Object.values(EntryStatus).map(value => ({ value, label: ENTRY_STATUS_LABELS[value] }));
-  protected readonly ownerships = Object.values(EntryOwnership).map(value => ({ value, label: ENTRY_OWNERSHIP_LABELS[value] }));
+  protected readonly statuses = STATUS_OPTIONS;
+  protected readonly ownerships = OWNERSHIP_OPTIONS;
   protected readonly platformOptions = computed(() => {
     const current = this.editingEntry()?.platform;
     const pending = this.platformsLoading() || this.platformsError();
@@ -130,9 +132,14 @@ export class EntryEditorDialog {
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((platforms) =>
-        this.platforms.set(sortPlatforms(platforms ?? [])),
-      );
+      .subscribe((platforms) => {
+        this.platforms.set(sortPlatforms(platforms ?? []));
+        if (platforms && !this.editingEntry()) {
+          const ids = this.auth.user()?.preferences?.platformIds ?? [];
+          const match = ids.find(id => platforms.some(platform => platform.id === id));
+          this.form.controls.platformId.setValue(match ?? null);
+        }
+      });
 
     this.form.controls.title.valueChanges.pipe(takeUntilDestroyed()).subscribe((name) => {
       if (this.editingEntry()) { // Can't search for games if editing
@@ -200,6 +207,7 @@ export class EntryEditorDialog {
     this.titleFocused.set(false);
     this.editingEntry.set(entry);
     this.showMoreInfo.set(false);
+    const defaults = entry ? null : this.auth.user()?.preferences;
     this.form.reset(
       entry
         ? {
@@ -215,7 +223,7 @@ export class EntryEditorDialog {
             amountSpent: entry.amountSpent?.toString() ?? '',
             notes: entry.notes ?? '',
           }
-        : {},
+        : { status: defaults?.status ?? null, ownership: defaults?.ownership ?? null },
       { emitEvent: false },
     );
     this.platformQueries.next(entry?.game.id ?? null);
@@ -256,8 +264,11 @@ export class EntryEditorDialog {
     }
   }
 
+  protected readonly waitingForDefault = computed(() =>
+    !this.editingEntry() && this.platformsLoading() && !!this.auth.user()?.preferences?.platformIds.length);
+
   protected submit(): void {
-    if (this.saving()) {
+    if (this.saving() || this.waitingForDefault()) {
       return;
     }
     this.form.markAllAsTouched();

@@ -2,8 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService, EntryPreferences } from '../../../auth/services/auth.service';
 import { GameService } from '../../../games/services/game.service';
-import { Entry, EntryStatus } from '../../models/entry';
+import { Entry, EntryOwnership, EntryStatus } from '../../models/entry';
 import { EntryService } from '../../services/entry.service';
 import { EntryEditorDialog } from './entry-editor-dialog';
 
@@ -11,6 +12,7 @@ describe('EntryEditorDialog', () => {
   let fixture: ComponentFixture<EntryEditorDialog>;
   let root: HTMLElement;
   let dialog: HTMLDialogElement;
+  let preferences: EntryPreferences | undefined;
   let response: Subject<Entry>;
   const game = { id: 42, name: 'Zelda', coverImageId: null };
   const saved: Entry = {
@@ -29,11 +31,13 @@ describe('EntryEditorDialog', () => {
   let entries: { create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    preferences = undefined;
     response = new Subject<Entry>();
     entries = { create: vi.fn(() => response), update: vi.fn(() => response) };
     TestBed.configureTestingModule({
       imports: [EntryEditorDialog],
       providers: [
+        { provide: AuthService, useValue: { user: () => ({ preferences }) } },
         { provide: EntryService, useValue: entries },
         {
           provide: GameService,
@@ -62,6 +66,36 @@ describe('EntryEditorDialog', () => {
     });
     fixture.componentInstance.open();
     await fixture.whenStable();
+  });
+
+  it.each([
+    [[1, 2, 3], 2],
+    [[1, 3], 3],
+    [[1], null],
+  ] as const)('uses the first supported preference in %j for new games', async (ids, expected) => {
+    preferences = { status: EntryStatus.PLAYING, ownership: EntryOwnership.OWN, platformIds: [...ids] };
+    vi.mocked(TestBed.inject(GameService).platforms).mockReturnValue(of([
+      { id: 3, name: 'Xbox Series X|S' }, { id: 2, name: 'Nintendo Switch' },
+    ]));
+    dialog.close();
+    fixture.componentInstance.openForGame(game);
+    await fixture.whenStable();
+    submit();
+    expect(entries.create).toHaveBeenCalledWith(expect.objectContaining({
+      status: EntryStatus.PLAYING, ownership: EntryOwnership.OWN, platformId: expected,
+    }));
+  });
+
+  it('keeps existing fields including nulls when editing with preferences', async () => {
+    preferences = { status: EntryStatus.PLAYING, ownership: EntryOwnership.OWN, platformIds: [1] };
+    vi.mocked(TestBed.inject(GameService).platforms).mockReturnValue(of([{ id: 1, name: 'PC' }]));
+    dialog.close();
+    fixture.componentInstance.open(saved);
+    await fixture.whenStable();
+    submit();
+    expect(entries.update).toHaveBeenCalledWith(saved.id, expect.objectContaining({
+      status: saved.status, ownership: null, platformId: null,
+    }));
   });
 
   function input(name: string, value: string): void {

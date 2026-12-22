@@ -1,9 +1,11 @@
 package com.radusclifos.questlog.user.controller;
 
+import com.radusclifos.questlog.game.dto.GamePlatform;
 import com.radusclifos.questlog.user.dto.ChangePasswordRequest;
 import com.radusclifos.questlog.user.dto.SaveFavoritesRequest;
 import com.radusclifos.questlog.user.dto.UpdateProfileRequest;
-import com.radusclifos.questlog.user.dto.UserResponse;
+import com.radusclifos.questlog.user.dto.CurrentUserResponse;
+import com.radusclifos.questlog.user.dto.EntryPreferences;
 import com.radusclifos.questlog.user.service.AvatarService;
 import com.radusclifos.questlog.user.service.ProfileService;
 import com.radusclifos.questlog.user.service.UserService;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -33,12 +36,23 @@ public class CurrentUserController {
     }
 
     @GetMapping
-    public UserResponse me(Principal principal) {
-        return UserResponse.from(users.current(principal));
+    public CurrentUserResponse me(Principal principal) {
+        return users.me(principal);
+    }
+
+    @GetMapping("/preferences/platforms")
+    public List<GamePlatform> preferencePlatforms() {
+        return users.preferencePlatforms();
+    }
+
+    @PutMapping("/preferences")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void savePreferences(Principal principal, @Valid @RequestBody EntryPreferences request) {
+        users.savePreferences(principal, request);
     }
 
     @PatchMapping
-    public UserResponse update(Principal principal, @Valid @RequestBody UpdateProfileRequest request) {
+    public CurrentUserResponse update(Principal principal, @Valid @RequestBody UpdateProfileRequest request) {
         return users.update(principal, request);
     }
 

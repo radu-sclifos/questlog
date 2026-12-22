@@ -81,6 +81,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. The owner creates
   accounts on request. Public registration is intentionally closed. There is
   no password recovery endpoint.
+- GET and PATCH `/me` include private entry preferences. `PUT /me/preferences` replaces
+  optional status, ownership and ordered distinct platform IDs from `GET /me/preferences/platforms`.
+  Only the client pre-fills new entries. Missing entry status still saves as UNPLAYED.
 - `PUT /me/password` verifies the current password and replaces its BCrypt hash.
   It requires a session and CSRF. New passwords need at least 6 code points and
   at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.

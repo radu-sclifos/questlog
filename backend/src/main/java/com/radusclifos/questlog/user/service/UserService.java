@@ -1,5 +1,7 @@
 package com.radusclifos.questlog.user.service;
 
+import com.radusclifos.questlog.game.dto.GamePlatform;
+import com.radusclifos.questlog.game.repository.PlatformRepository;
 import com.radusclifos.questlog.user.User;
 import com.radusclifos.questlog.user.dto.*;
 import com.radusclifos.questlog.user.repository.UserRepository;
@@ -21,9 +23,11 @@ public class UserService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final PlatformRepository platforms;
 
     @Autowired
-    public UserService(UserRepository users, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository users, PasswordEncoder passwordEncoder, PlatformRepository platforms) {
+        this.platforms = platforms;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
     }
@@ -34,6 +38,25 @@ public class UserService {
         }
         return users.findByUsername(principal.getName()).filter(User::isEnabled)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    public CurrentUserResponse me(Principal principal) {
+        return new CurrentUserResponse(current(principal));
+    }
+
+    public List<GamePlatform> preferencePlatforms() {
+        return platforms.findAllByOrderByNameAsc();
+    }
+
+    @Transactional
+    public void savePreferences(Principal principal, EntryPreferences preferences) {
+        User user = current(principal);
+        List<Long> ids = preferences.platformIds();
+        // Counting catalog rows also rejects duplicate IDs.
+        if (!ids.isEmpty() && platforms.countByIdIn(ids) != ids.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid platform list");
+        }
+        user.setEntryDefaults(preferences.status(), preferences.ownership(), ids);
     }
 
     public User find(String username) {
@@ -49,11 +72,11 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse update(Principal principal, UpdateProfileRequest request) {
+    public CurrentUserResponse update(Principal principal, UpdateProfileRequest request) {
         User user = current(principal);
         user.rename(request.getDisplayName());
         user.describe(request.getBio());
-        return UserResponse.from(user);
+        return new CurrentUserResponse(user);
     }
 
     @Transactional

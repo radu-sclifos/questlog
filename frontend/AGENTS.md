@@ -45,7 +45,7 @@ conventions change, without turning them into an activity log.
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
 | Entry models | `src/app/features/entry/models/` | DTOs, enums, labels, and result pages |
 | Profile | `src/app/features/profile/pages/profile/` | Public page, statistics, currently playing games, and favorites |
-| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default and Security at `?section=security` |
+| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default, Preferences at `?section=preferences`, Security at `?section=security` |
 | Profile components | `src/app/features/profile/components/` | Inline profile editor and favorites editor dialog |
 | Profile API | `src/app/features/profile/services/profile.service.ts` | Profile reads, avatar and favorites management |
 | Profile models and utilities | `src/app/features/profile/models/`, `src/app/features/profile/utils/` | Profile contract, avatar URLs, and initials |
@@ -69,6 +69,9 @@ conventions change, without turning them into an activity log.
 - Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
+- Preferences saves optional status, ownership and ranked platform IDs via `PUT /api/me/preferences`.
+  Only new entries use these defaults, including from game details. Pick the first supported
+  platform in preference order. Keep explicit overrides and all edits intact.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
 - The public library uses `POST /api/entries/library/search` with

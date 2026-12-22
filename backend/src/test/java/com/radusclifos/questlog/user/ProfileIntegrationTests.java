@@ -3,6 +3,7 @@ package com.radusclifos.questlog.user;
 import com.radusclifos.questlog.entry.Entry;
 import com.radusclifos.questlog.entry.EntryStatus;
 import com.radusclifos.questlog.game.Game;
+import com.radusclifos.questlog.game.Platform;
 import com.radusclifos.questlog.support.PostgresTest;
 import com.radusclifos.questlog.user.dto.SaveFavoritesRequest;
 import com.radusclifos.questlog.user.repository.UserAvatarRepository;
@@ -69,6 +70,40 @@ class ProfileIntegrationTests {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         owner = users.save(new User("profile-owner", "Owner", "hash"));
         users.save(new User("profile-other", "Other", "hash"));
+    }
+
+    @Test
+    void preferencesArePrivateOrderedAndClearable() throws Exception {
+        var pc = new Platform("PC");
+        var console = new Platform("Switch");
+        em.persist(pc);
+        em.persist(console);
+        em.flush();
+        mvc.perform(get("/me/preferences/platforms").with(user("profile-owner")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("PC"));
+
+        int first = pc.getId().intValue();
+        int second = console.getId().intValue();
+        for (var ids : List.of(List.of(first, second), List.of(second, first), List.of())) {
+            mvc.perform(put("/me/preferences").with(user("profile-owner")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"status":"PLAYING","ownership":"OWN","platformIds":%s}
+                            """.formatted(ids))).andExpect(status().isNoContent());
+            em.flush();
+            em.clear();
+            mvc.perform(get("/me").with(user("profile-owner")))
+                    .andExpect(jsonPath("$.preferences.status").value("PLAYING"))
+                    .andExpect(jsonPath("$.preferences.ownership").value("OWN"))
+                    .andExpect(jsonPath("$.preferences.platformIds").value(org.hamcrest.Matchers.equalTo(ids)));
+        }
+        mvc.perform(get("/me").with(user("profile-other")))
+                .andExpect(jsonPath("$.preferences.ownership").isEmpty());
+        mvc.perform(get("/users/profile-owner/profile")).andExpect(jsonPath("$.preferences").doesNotExist());
+        for (String ids : List.of("999999999", pc.getId() + "," + pc.getId())) {
+            mvc.perform(put("/me/preferences").with(user("profile-owner")).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"platformIds\":[" + ids + "]}"))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     @Test

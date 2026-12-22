@@ -1,8 +1,16 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, Observable, of, shareReplay, switchMap, tap, timeout } from 'rxjs';
+import { EntryOwnership, EntryStatus } from '../../entry/models/entry';
+
+export interface EntryPreferences {
+  status: EntryStatus | null;
+  ownership: EntryOwnership | null;
+  platformIds: number[];
+}
 
 export interface UserProfile {
+  preferences?: EntryPreferences;
   username: string;
   displayName: string;
 }
@@ -55,6 +63,14 @@ export class AuthService {
   updateProfile(displayName: string, bio: string | null): Observable<UserProfile> {
     return this.http.patch<UserProfile>('/api/me', { displayName, bio }).pipe(
       tap(user => this.currentUser.set(user)),
+    );
+  }
+
+  savePreferences(preferences: EntryPreferences) {
+    const user = this.user();
+    return this.http.put<void>('/api/me/preferences', preferences).pipe(
+      tap(() => this.currentUser.update(current =>
+        current && current.username === user?.username ? { ...current, preferences } : current)),
     );
   }
 
