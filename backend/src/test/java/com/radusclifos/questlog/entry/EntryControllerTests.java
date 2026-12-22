@@ -77,8 +77,25 @@ class EntryControllerTests {
                 .andExpect(jsonPath("$.game.name").value("Hollow Knight"));
     }
 
+    @Test
+    void savesAndClearsEuroAmounts() throws Exception {
+        var entry = new Entry(game);
+        when(entries.findByIdAndUserId(1L, 10L)).thenReturn(Optional.of(entry));
+        for (String amount : new String[]{"19.99", "0"}) {
+            mvc.perform(put("/entries/1").contentType("application/json")
+                            .content("{\"gameId\":2,\"amountSpent\":" + amount + "}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.amountSpent").value(Double.parseDouble(amount)));
+        }
+        mvc.perform(put("/entries/1").contentType("application/json")
+                        .content("{\"gameId\":2,\"amountSpent\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.amountSpent").doesNotExist());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"{}", "{\"gameId\":null}", "{\"gameId\":0}", "{\"gameId\":-1}",
+    @ValueSource(strings = {"{\"gameId\":2,\"amountSpent\":-1}", "{\"gameId\":2,\"amountSpent\":1.234}",
+            "{}", "{\"gameId\":null}", "{\"gameId\":0}", "{\"gameId\":-1}",
             "{\"title\":\"Manual game\"}", "{\"gameId\":2,\"score\":11}", "{\"gameId\":2,\"status\":\"UNKNOWN\"}"})
     void rejectsInvalidRequests(String body) throws Exception {
         mvc.perform(post("/entries").contentType("application/json").content(body)).andExpect(status().isBadRequest());

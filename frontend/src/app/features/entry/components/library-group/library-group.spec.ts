@@ -19,6 +19,7 @@ function entry(id: number, name: string): Entry {
     ownership: EntryOwnership.OWN,
     playtime: 4,
     achievementsUnlocked: 2,
+    amountSpent: null,
     achievementsTotal: 3,
   };
 }

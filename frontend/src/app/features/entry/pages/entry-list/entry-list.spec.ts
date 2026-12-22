@@ -31,6 +31,7 @@ function libraryPage(page: number, totalPages: number, id: number): LibraryPage 
         ownership: null,
         playtime: null,
         achievementsUnlocked: null,
+        amountSpent: null,
         achievementsTotal: null,
       },
       entryMatches: true,

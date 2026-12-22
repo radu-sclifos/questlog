@@ -23,6 +23,7 @@ describe('EntryEditorDialog', () => {
     ownership: null,
     playtime: null,
     achievementsUnlocked: null,
+    amountSpent: null,
     achievementsTotal: null,
   };
   let entries: { create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
@@ -181,6 +182,7 @@ describe('EntryEditorDialog', () => {
     await fixture.whenStable();
     button('More info').click();
     await fixture.whenStable();
+    expect(root.querySelector('[formControlName="amountSpent"]')).toBeNull();
     const notes = '**🎮**' + 'x'.repeat(695);
     input('notes', notes);
     await fixture.whenStable();
@@ -227,6 +229,7 @@ describe('EntryEditorDialog', () => {
       ownership: null,
       playtime: null,
       achievementsUnlocked: null,
+      amountSpent: null,
       achievementsTotal: null,
       notes: null,
     });
@@ -262,6 +265,24 @@ describe('EntryEditorDialog', () => {
     retry.complete();
     expect(dialog.open).toBe(false);
   });
+
+  it.each([['19,99', 19.99], ['0', 0], ['', null]] as const)(
+    'edits the amount spent using "%s"',
+    async (value, amountSpent) => {
+      dialog.close();
+      fixture.componentInstance.open({ ...saved, amountSpent: 12.5 });
+      await fixture.whenStable();
+      button('More info').click();
+      await fixture.whenStable();
+      expect(root.querySelector<HTMLInputElement>('[formControlName="amountSpent"]')!.value).toBe('12.5');
+      input('amountSpent', '1.234');
+      submit();
+      expect(entries.update).not.toHaveBeenCalled();
+      input('amountSpent', value);
+      submit();
+      expect(entries.update).toHaveBeenCalledWith(7, expect.objectContaining({ amountSpent }));
+    },
+  );
 
   it('updates an existing entry and makes its game title read-only', async () => {
     dialog.close();

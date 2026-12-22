@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.validator.constraints.CodePointLength;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,6 +25,10 @@ public class SaveEntryRequest {
 
     @CodePointLength(max = 700)
     private String notes;
+
+    @PositiveOrZero
+    @Digits(integer = 8, fraction = 2)
+    private BigDecimal amountSpent;
 
     private EntryStatus status;
 

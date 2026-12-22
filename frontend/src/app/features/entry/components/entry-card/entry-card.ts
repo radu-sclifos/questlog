@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, computed, input, model, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Entry } from '../../models/entry';
@@ -14,7 +15,7 @@ const noteFormatting = new RegExp([
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [EntryStatusBadge, RouterLink],
+  imports: [CurrencyPipe, EntryStatusBadge, RouterLink],
   selector: 'app-entry-card',
   templateUrl: './entry-card.html',
   styleUrl: './entry-card.scss',

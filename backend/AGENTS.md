@@ -58,7 +58,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include
-  notes. Private libraries are not implemented.
+  notes and optional `amountSpent` (nonnegative euros, up to two decimal places).
+  Private libraries are not implemented.
 - Entries reference catalog games through a required `gameId`; they have no
   independent title. Updates cannot change the associated game.
 - User/game uniqueness is enforced in the database; the service maps the relevant

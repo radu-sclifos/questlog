@@ -138,6 +138,16 @@
                   <span [class.text-error]="form.controls.notes.invalid">{{ notesLength }}/{{ notesLimit }}</span>
                 </span>
               </label>
+
+              @if (editingEntry()) {
+                <label class="fieldset">
+                  <span class="fieldset-legend">Amount spent (€)</span>
+                  <input class="input w-full" inputmode="decimal" formControlName="amountSpent" placeholder="-" />
+                  @if (form.controls.amountSpent.touched && form.controls.amountSpent.invalid) {
+                    <span class="text-error">Enter up to 8 digits and 2 decimal places, e.g. 19.99.</span>
+                  }
+                </label>
+              }
             </div>
           }
         </div>

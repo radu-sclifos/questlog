@@ -8,6 +8,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,6 +25,8 @@ public class EntryDto {
     private Double score;
 
     private String notes;
+
+    private BigDecimal amountSpent;
 
     private EntryStatus status;
 

@@ -91,6 +91,10 @@ export class EntryEditorDialog {
     achievementsTotal: new FormControl<number | null>(null, [
       Validators.min(0), Validators.max(2147483647), Validators.pattern(/^\d+$/),
     ]),
+    amountSpent: new FormControl('', {
+      nonNullable: true,
+      validators: Validators.pattern(/^\d{1,8}([.,]\d{1,2})?$/),
+    }),
     notes: new FormControl('', {
       nonNullable: true,
       validators: (control) => [...control.value].length > this.notesLimit ? { maxlength: true } : null,
@@ -208,6 +212,7 @@ export class EntryEditorDialog {
             playtime: entry.playtime,
             achievementsUnlocked: entry.achievementsUnlocked,
             achievementsTotal: entry.achievementsTotal,
+            amountSpent: entry.amountSpent?.toString() ?? '',
             notes: entry.notes ?? '',
           }
         : {},
@@ -257,7 +262,7 @@ export class EntryEditorDialog {
     }
     this.form.markAllAsTouched();
     if (this.form.hasError('achievementsOrder') || this.form.controls.achievementsUnlocked.invalid
-        || this.form.controls.achievementsTotal.invalid) {
+        || this.form.controls.achievementsTotal.invalid || this.form.controls.amountSpent.invalid) {
       this.showMoreInfo.set(true);
     }
     if (this.form.invalid || this.form.controls.gameId.value === null) {
@@ -277,6 +282,7 @@ export class EntryEditorDialog {
       playtime: value.playtime,
       achievementsUnlocked: value.achievementsUnlocked,
       achievementsTotal: value.achievementsTotal,
+      amountSpent: value.amountSpent ? Number(value.amountSpent.replace(',', '.')) : null,
       notes: value.notes.trim() || null,
     };
 

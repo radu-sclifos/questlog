@@ -20,6 +20,7 @@ describe('EntryService', () => {
     ownership: null,
     playtime: 12,
     achievementsUnlocked: 2,
+    amountSpent: null,
     achievementsTotal: 10,
   };
   const saved: Entry = {

@@ -90,6 +90,7 @@ conventions change, without turning them into an activity log.
   0–10; playtime is an optional nonnegative integer; notes allow up to 700 Unicode code points,
   including formatting markers. Expanded cards render inline `**bold**`, `*italic*`, and
   `~~strikethrough~~` and preserve line breaks.
+  Only edit mode offers `amountSpent` in euros. Expanded cards hide it when null and show zero explicitly.
   Suggestion input uses `trim()`; empty notes are sent as null.
   Status and ownership are optional enum selections; labels live in `entry-labels.ts`.
 - The editor emits `savedEntry` with the entry returned by the backend. The library

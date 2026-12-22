@@ -9,6 +9,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "entries", uniqueConstraints = @UniqueConstraint(
         name = "entries_user_game_unique", columnNames = {"user_id", "game_id"}))
@@ -39,6 +41,9 @@ public class Entry {
 
     @Column(length = 700)
     private String notes;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal amountSpent;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30, nullable = false)
