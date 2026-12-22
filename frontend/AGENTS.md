@@ -146,6 +146,12 @@ Achievements: `Entry` and `SaveEntryRequest` expose `achievementsUnlocked` and
 side in More info; unlocked cannot exceed total when both are provided.
 The card displays unlocked / total.
 
+## Catalog navigation
+
+Game and company detail links pass `CatalogBreadcrumbs.linkState()` through Angular Router.
+The trail appears from the second page and shortens on revisits. Links from outside
+the catalog (including navbar search) start a fresh trail.
+
 ## Game detail page
 
 `features/games/pages/game-detail/` provides the protected, lazy-loaded `/game/:id`

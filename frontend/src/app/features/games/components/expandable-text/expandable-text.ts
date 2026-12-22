@@ -23,6 +23,7 @@ interface TextLink {
   templateUrl: './expandable-text.html',
 })
 export class ExpandableText {
+  readonly linkState = input<Record<string, unknown>>();
   readonly label = input.required<string>();
   readonly value = input.required<string | readonly (string | TextLink)[]>();
   protected readonly values = computed(() => {

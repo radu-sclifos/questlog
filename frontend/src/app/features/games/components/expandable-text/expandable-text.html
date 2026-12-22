@@ -20,7 +20,7 @@
       @if (typeof value === 'string') {
         {{ value }}
       } @else {
-        <a class="link link-hover" [routerLink]="value.route">{{ value.name }}</a>
+        <a class="link link-hover" [state]="linkState()" [routerLink]="value.route">{{ value.name }}</a>
       }
     }
   </p>
