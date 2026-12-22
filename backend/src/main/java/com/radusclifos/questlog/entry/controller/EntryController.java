@@ -6,7 +6,10 @@ import com.radusclifos.questlog.entry.dto.EntrySearchCriteria;
 import com.radusclifos.questlog.entry.dto.LibraryPage;
 import com.radusclifos.questlog.entry.dto.SaveEntryRequest;
 import com.radusclifos.questlog.entry.service.EntryService;
+import com.radusclifos.questlog.game.dto.GamePlatform;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +32,11 @@ public class EntryController {
     @PostMapping("/search")
     public EntryPage search(@Valid @RequestBody EntrySearchCriteria searchCriteria) {
         return entryService.search(searchCriteria);
+    }
+
+    @GetMapping("/library/platforms")
+    public List<GamePlatform> getLibraryPlatforms(@RequestParam @NotBlank @Size(max = 40) String username) {
+        return entryService.getLibraryPlatforms(username);
     }
 
     @PostMapping("/library/search")

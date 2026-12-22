@@ -57,6 +57,7 @@ export class EntryList {
   private currentCriteria?: EntrySearchCriteria;
   private readonly defaultPageSize = 25;
   private readonly maxRefreshPageSize = 100;
+  private readonly header = viewChild.required(EntryListHeader);
   private readonly editorDialog = viewChild.required<EntryEditorDialog>('editorDialog');
   private editingEntry = false;
 
@@ -244,6 +245,7 @@ export class EntryList {
   }
 
   private reloadLibrary(changedEntryId: number): void {
+    this.header().refreshPlatforms();
     if (this.currentCriteria) {
       this.searchRequested.next({
         criteria: this.currentCriteria,

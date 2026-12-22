@@ -16,6 +16,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { Page } from '../../../../shared/search/page';
+import { CatalogBreadcrumbs } from '../../../../shared/catalog-breadcrumbs/catalog-breadcrumbs';
 import { GameCover } from '../../../games/components/game-cover/game-cover';
 import { GameSummary } from '../../../games/models/game';
 import { Company, CompanyRole } from '../../models/company';
@@ -24,7 +25,7 @@ import { CompanyService } from '../../services/company.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-company-detail',
-  imports: [RouterLink, GameCover, NgTemplateOutlet],
+  imports: [CatalogBreadcrumbs, RouterLink, GameCover, NgTemplateOutlet],
   templateUrl: './company-detail.html',
 })
 export class CompanyDetail {

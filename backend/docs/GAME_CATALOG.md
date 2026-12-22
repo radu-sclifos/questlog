@@ -75,6 +75,14 @@ already loaded graph must also maintain its in-memory consistency.
 
 ## Library grouping
 
+`GET /api/entries/library/platforms?username=…` returns the distinct reference
+platforms used by that library, including add-ons, ordered by name and ID.
+It shares the public library search quota. Filter by `platform.id` (internal
+ID) and `ownership` (enum name) using `EQUAL`, or use `IS_NULL` without a
+value for entries missing either field. Use `IS_NOT_BLANK` on `notes` without
+a value to exclude null, empty and whitespace-only notes. All criteria apply
+to the same entry.
+
 `POST /api/entries/library/search` accepts the same criteria as the flat
 `POST /api/entries/search`. Each item carries the top-level `entry`, an
 `entryMatches` flag, the matching `addOnCount`, and the matching `addOns`.
@@ -125,11 +133,16 @@ The search trims surrounding whitespace and requires a nonblank name. The limit
 defaults to 10 and must be at least 1. Exact matches come first, followed by
 prefix and substring matches. These matches treat search text literally.
 
-When slots remain, V4's `game_title_candidates` uses GIN indexes to narrow the
+When slots remain, `game_title_candidates` uses GIN indexes to narrow the
 catalog by the longest normalized term or by complete short words. Its trigram
 thresholds apply only inside the function. `game_title_rank` then checks each
 candidate. Normalization removes straight and curly apostrophes and treats other
 punctuation as separators, so `baldurs gate 3` can find `Baldur’s Gate 3`.
+
+From V5, whole words representing 1–30 and I–XXX are equivalent in both
+directions. For example, `dark souls 2` finds `Dark Souls II` and `witcher iii`
+finds `The Witcher 3`. This preserves literal matches and leaves mixed words
+such as `F1` intact. A title without a number has no implicit first installment.
 
 1. Complete words can have intervening words. In-order matches precede reordered
    ones. Each occurrence of a repeated term needs its own title word.

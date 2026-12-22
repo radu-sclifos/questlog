@@ -40,7 +40,7 @@
   </header>
 
   <div #listStart class="library-start">
-    <app-entry-list-header [selectedStatus]="routeStatus()" (criteriaChange)="onCriteriaChange($event)">
+    <app-entry-list-header [username]="username()" [selectedStatus]="routeStatus()" (criteriaChange)="onCriteriaChange($event)">
       @if (page(); as libraryPage) {
         <span pagination class="text-sm text-base-content/60">
           Showing {{ libraryPage.items.length }} of {{ libraryPage.totalElements }} results

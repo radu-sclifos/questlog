@@ -7,6 +7,23 @@ server:
   servlet:
     context-path: /api
 
+management:
+  server:
+    address: 127.0.0.1
+    port: 8081
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: false
+      show-details: never
+      show-components: never
+
 spring:
   servlet:
     multipart:

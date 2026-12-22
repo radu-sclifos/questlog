@@ -9,6 +9,7 @@ import { GameService } from '../../services/game.service';
 import { Game, GameRelationType } from '../../models/game';
 import { CompanyRole } from '../../../companies/models/company';
 import { sortPlatforms } from '../../models/platform-order';
+import { CatalogBreadcrumbs } from '../../../../shared/catalog-breadcrumbs/catalog-breadcrumbs';
 import { GameCover } from '../../components/game-cover/game-cover';
 import { ExpandableText } from '../../components/expandable-text/expandable-text';
 import { GameJourney } from '../../components/game-journey/game-journey';
@@ -29,7 +30,7 @@ const RELATION_LABELS: Record<GameRelationType, string> = {
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-game-detail',
-  imports: [DatePipe, RouterLink, GameCover, GameJourney, ExpandableText],
+  imports: [CatalogBreadcrumbs, DatePipe, RouterLink, GameCover, GameJourney, ExpandableText],
   templateUrl: './game-detail.html',
   styleUrl: './game-detail.scss',
 })

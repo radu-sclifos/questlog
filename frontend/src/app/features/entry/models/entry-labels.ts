@@ -17,3 +17,13 @@ export const ENTRY_OWNERSHIP_LABELS: Readonly<Record<EntryOwnership, string>> = 
   [EntryOwnership.FORMERLY_OWNED]: 'Formerly owned',
   [EntryOwnership.OTHER]: 'Other',
 };
+
+export const STATUS_OPTIONS = [
+  { value: null, label: 'Not specified' },
+  ...Object.values(EntryStatus).map(value => ({ value, label: ENTRY_STATUS_LABELS[value] })),
+];
+
+export const OWNERSHIP_OPTIONS = [
+  { value: null, label: 'Not specified' },
+  ...Object.values(EntryOwnership).map(value => ({ value, label: ENTRY_OWNERSHIP_LABELS[value] })),
+];

@@ -1,8 +1,15 @@
 <button #trigger type="button" class="input flex w-full cursor-pointer items-center justify-between gap-1 text-left"
-        [class]="open() ? 'border-primary outline-2 outline-offset-2 outline-primary' : ''"
+        [class]="highlighted() ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/15'
+                        : compact() && !open() ? 'hover:border-base-content/40 hover:bg-base-200' : ''"
+        [class.transition-colors]="compact()" [class.duration-200]="compact()"
+        [class.border-primary]="open()" [class.outline-2]="open()"
+        [class.outline-offset-2]="open()" [class.outline-primary]="open()"
         [id]="controlId()" [disabled]="disabled() || unavailable() || !options().length"
         (click)="toggle()" (keydown)="keydown($event)" (blur)="touched()">
-  <span class="truncate" [class.text-base-content/50]="value() === null">{{ selected()?.label }}</span>
+  <span class="flex min-w-0 items-center gap-2" [class.text-base-content/50]="value() === null">
+    <ng-content />
+    <span class="truncate">{{ selected()?.label }}</span>
+  </span>
   <svg class="size-3 shrink-0" [class.rotate-180]="open()" viewBox="0 0 12 12" fill="currentColor">
     <path d="M2 4h8L6 8z"/>
   </svg>

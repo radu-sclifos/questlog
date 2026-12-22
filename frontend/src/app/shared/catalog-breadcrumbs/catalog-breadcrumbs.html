@@ -1,0 +1,21 @@
+@if (visible().length > 1) {
+  <nav class="breadcrumbs mb-4 text-sm text-base-content/70">
+    <ol class="max-sm:[&>li:nth-last-child(n+3)]:hidden max-sm:[&>li:nth-last-child(2)]:before:hidden">
+      @for (item of visible(); track item?.url) {
+        <li class="min-w-0 before:shrink-0" [class.shrink-0]="!item">
+          @if (!item) {
+            …
+          } @else if ($last) {
+            <span class="min-w-0 cursor-default font-medium text-base-content hover:no-underline" [title]="item.name">
+              <span class="truncate">{{ item.name }}</span>
+            </span>
+          } @else {
+            <a [routerLink]="item.url" [state]="linkState()" class="min-w-0 hover:text-primary" [title]="item.name">
+              <span class="truncate">{{ item.name }}</span>
+            </a>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}

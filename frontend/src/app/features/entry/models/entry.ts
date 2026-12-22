@@ -23,6 +23,7 @@ export interface SaveEntryRequest {
   gameId: number;
   platformId: number | null;
   score: number | null;
+  amountSpent: number | null;
   notes: string | null;
   status: EntryStatus | null;
   ownership: EntryOwnership | null;
@@ -36,6 +37,7 @@ export interface Entry {
   game: EntryGame;
   platform: Platform | null;
   score: number | null;
+  amountSpent: number | null;
   notes: string | null;
   status: EntryStatus;
   ownership: EntryOwnership | null;

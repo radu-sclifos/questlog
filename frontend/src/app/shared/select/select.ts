@@ -18,6 +18,7 @@ export class Select implements ControlValueAccessor, OnDestroy {
   readonly options = input.required<readonly SelectOption[]>();
   readonly unavailable = input(false);
   readonly compact = input(false);
+  readonly highlighted = input(false);
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');

@@ -6,6 +6,7 @@ export enum FilterOperator {
   LESS_THAN = 'LESS_THAN',
   IN = 'IN',
   IS_NULL = 'IS_NULL',
+  IS_NOT_BLANK = 'IS_NOT_BLANK',
 }
 
 export type FilterValue = string | number | boolean | null;
@@ -15,7 +16,7 @@ export interface FilterCriteria {
 
   operator: FilterOperator;
 
-  /** Single filter value, omitted for IS_NULL and IN. */
+  /** Single filter value, omitted for IS_NULL, IS_NOT_BLANK and IN. */
   value?: FilterValue;
 
   /** Used by IN (1 to 100 values). */

@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ChangePassword } from '../../components/change-password/change-password';
+import { Preferences } from '../../components/preferences/preferences';
 import { ProfileEditor } from '../../components/profile-editor/profile-editor';
 import { PublicProfile } from '../../models/public-profile';
 import { ProfileService } from '../../services/profile.service';
@@ -11,7 +12,7 @@ import { ProfileService } from '../../services/profile.service';
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-profile-settings',
-  imports: [ChangePassword, ProfileEditor, RouterLink],
+  imports: [ChangePassword, Preferences, ProfileEditor, RouterLink],
   templateUrl: './profile-settings.html',
 })
 export class ProfileSettings {
@@ -24,9 +25,10 @@ export class ProfileSettings {
   protected readonly editor = viewChild(ProfileEditor);
   protected readonly profile = signal<PublicProfile | null>(null);
   protected readonly loadFailed = signal(false);
-  protected readonly section = computed(() =>
-    this.params()?.get('section') === 'security' ? 'security' : 'general',
-  );
+  protected readonly section = computed(() => {
+    const section = this.params()?.get('section');
+    return section === 'security' || section === 'preferences' ? section : 'general';
+  });
 
   constructor() {
     inject(ViewportScroller).scrollToPosition([0, 0]);

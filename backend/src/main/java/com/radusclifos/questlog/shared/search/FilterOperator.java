@@ -8,6 +8,7 @@ public enum FilterOperator {
     GREATER_THAN,
     LESS_THAN,
     IN,
-    IS_NULL
+    IS_NULL,
+    IS_NOT_BLANK
 
 }

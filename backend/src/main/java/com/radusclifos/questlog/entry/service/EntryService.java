@@ -11,6 +11,7 @@ import com.radusclifos.questlog.entry.mapper.EntryMapper;
 import com.radusclifos.questlog.entry.repository.EntryRepository;
 import com.radusclifos.questlog.entry.repository.projection.LibraryAddOn;
 import com.radusclifos.questlog.game.Game;
+import com.radusclifos.questlog.game.dto.GamePlatform;
 import com.radusclifos.questlog.game.repository.GameRepository;
 import com.radusclifos.questlog.shared.search.FilterCriteria;
 import com.radusclifos.questlog.shared.search.FilterOperator;
@@ -43,7 +44,7 @@ import java.util.stream.Collectors;
 public class EntryService {
 
     private static final Set<String> SEARCH_FILTER_FIELDS = Set.of(
-            "game.name", "game.id", "status", "score", "notes", "playtime", "ownership");
+            "game.name", "game.id", "status", "score", "notes", "playtime", "ownership", "platform.id");
     private static final Set<String> SEARCH_SORT_FIELDS = Set.of("status", "game.name", "score", "playtime");
 
     private final EntryRepository entryRepository;
@@ -194,6 +195,10 @@ public class EntryService {
     // ------------------
     //     Library
     // ------------------
+    public List<GamePlatform> getLibraryPlatforms(String username) {
+        return entryRepository.findLibraryPlatforms(userService.find(username).getId());
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public LibraryPage searchLibrary(EntrySearchCriteria criteria) {
         var includeAddOns = criteria != null && !criteria.getFilters().isEmpty();

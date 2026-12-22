@@ -5,6 +5,7 @@ import com.radusclifos.questlog.entry.EntryStatus;
 import com.radusclifos.questlog.entry.repository.projection.LibraryAddOn;
 import com.radusclifos.questlog.entry.repository.projection.ProfileTotals;
 import com.radusclifos.questlog.entry.repository.projection.StatusCount;
+import com.radusclifos.questlog.game.dto.GamePlatform;
 import com.radusclifos.questlog.shared.search.SearchRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -38,6 +39,14 @@ public interface EntryRepository extends SearchRepository<Entry, Long> {
 
     @EntityGraph(attributePaths = {"game", "platform"})
     List<Entry> findByUserIdAndIdIn(Long userId, Collection<Long> ids);
+
+    @Query("""
+            select distinct new com.radusclifos.questlog.game.dto.GamePlatform(p.id, p.name)
+            from Entry e join e.platform p
+            where e.user.id = :userId
+            order by p.name, p.id
+            """)
+    List<GamePlatform> findLibraryPlatforms(Long userId);
 
     @Query(value = """
             with candidates as (

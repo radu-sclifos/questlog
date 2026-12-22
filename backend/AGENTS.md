@@ -42,6 +42,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 ## Invariants and contracts to preserve
 
 - The context path is `/api`. Controller and security-chain paths do not include it.
+- Compose checks `GET http://127.0.0.1:8081/actuator/health` inside the backend
+  container, including database connectivity. Keep this management listener
+  loopback-only, separate from the API, with only aggregate health accessible.
 - Authentication uses sessions: form-urlencoded login at `/auth/login`, logout at
   `/auth/logout`, tokens from `/auth/csrf`, and the current user from `/me`. Do not replace with JWT.
 - The security chain protects all APIs by default. Guests can get a CSRF token,
@@ -49,7 +52,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   and user suggestions require an enabled account. A protected request from a
   disabled account invalidates its session and returns 401 once CSRF checks pass.
   The flat and grouped library search POSTs and the add-ons read are exempt from
-  CSRF and share the library-search quota. `POST /games/search` requires a token.
+  CSRF and share the library-search quota with the public library platforms GET.
+  `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
   Leave `QUESTLOG_TRUSTED_PROXY_ADDRESS` unset locally. Keep forwarded header
@@ -58,7 +62,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 - Entry ownership is assigned by the server. Individual entry access uses both
   the entry ID and authenticated user; another user's entry returns 404.
 - Library search is public and selects the user by username; responses include
-  notes. Private libraries are not implemented.
+  notes and optional `amountSpent` (nonnegative euros, up to two decimal places).
+  Private libraries are not implemented.
 - Entries reference catalog games through a required `gameId`; they have no
   independent title. Updates cannot change the associated game.
 - User/game uniqueness is enforced in the database; the service maps the relevant
@@ -79,6 +84,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   Personal updates use `/me`, `/me/favorites`, and `/me/avatar`. The owner creates
   accounts on request. Public registration is intentionally closed. There is
   no password recovery endpoint.
+- GET and PATCH `/me` include private entry preferences. `PUT /me/preferences` replaces
+  optional status, ownership and ordered distinct platform IDs from `GET /me/preferences/platforms`.
+  Only the client pre-fills new entries. Missing entry status still saves as UNPLAYED.
 - `PUT /me/password` verifies the current password and replaces its BCrypt hash.
   It requires a session and CSRF. New passwords need at least 6 code points and
   at most 72 UTF-8 bytes. Success returns 204; a wrong current password returns 422.

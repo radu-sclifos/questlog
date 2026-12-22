@@ -24,6 +24,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const toast = inject(ToastService);
+  const publicPlatforms = request.method === 'GET' && request.url === '/api/entries/library/platforms';
   const publicSearch = request.method === 'POST' && (
     request.url === '/api/entries/search' ||
     request.url === '/api/entries/library/search' ||
@@ -66,6 +67,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
           error instanceof HttpErrorResponse &&
           error.status === 401 &&
           !publicSearch &&
+          !publicPlatforms &&
           request.url !== '/api/auth/login' &&
           request.url !== '/api/me'
         ) {

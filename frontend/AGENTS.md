@@ -45,7 +45,7 @@ conventions change, without turning them into an activity log.
 | Shared game suggestions | `src/app/features/games/services/game.service.ts`, `src/app/features/games/components/game-search-result/` | `searchSuggestions` manages threshold, debounce, and states; cover/title/year row shared by navbar (6 results) and editor (5) |
 | Entry models | `src/app/features/entry/models/` | DTOs, enums, labels, and result pages |
 | Profile | `src/app/features/profile/pages/profile/` | Public page, statistics, currently playing games, and favorites |
-| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default and Security at `?section=security` |
+| Profile settings | `src/app/features/profile/pages/profile-settings/` | Signed-in user's settings, General by default, Preferences at `?section=preferences`, Security at `?section=security` |
 | Profile components | `src/app/features/profile/components/` | Inline profile editor and favorites editor dialog |
 | Profile API | `src/app/features/profile/services/profile.service.ts` | Profile reads, avatar and favorites management |
 | Profile models and utilities | `src/app/features/profile/models/`, `src/app/features/profile/utils/` | Profile contract, avatar URLs, and initials |
@@ -69,11 +69,18 @@ conventions change, without turning them into an activity log.
 - Login accepts internal library, profile, profile settings, game and company detail routes as
   `returnUrl`. For other destinations it opens the user's library. The password
   is cleared after success.
+- Preferences saves optional status, ownership and ranked platform IDs via `PUT /api/me/preferences`.
+  Only new entries use these defaults, including from game details. Pick the first supported
+  platform in preference order. Keep explicit overrides and all edits intact.
 - Profile settings Security changes the signed-in user's password via `PUT /api/me/password`.
   The form verifies the confirmation locally and clears all password fields on success.
 - The public library uses `POST /api/entries/library/search` with
   `EntrySearchCriteria(username)`. Use `GAME_TITLE_MATCH` on `game.name` for the
   title input. Filters and sorting run on the backend.
+  The Filters panel uses `platform.id` and `ownership` with `EQUAL` or `IS_NULL`.
+  Has notes uses `IS_NOT_BLANK` on `notes` without a value.
+  Load reference platforms from `GET /api/entries/library/platforms?username=…`
+  on first opening and refresh after CRUD. Clearing filters preserves sorting.
   The page size counts top-level cards. Cards load add-ons on first opening
   with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
   them. Groups that only matched via add-ons open automatically. One add-on's
@@ -90,6 +97,7 @@ conventions change, without turning them into an activity log.
   0–10; playtime is an optional nonnegative integer; notes allow up to 700 Unicode code points,
   including formatting markers. Expanded cards render inline `**bold**`, `*italic*`, and
   `~~strikethrough~~` and preserve line breaks.
+  Only edit mode offers `amountSpent` in euros. Expanded cards hide it when null and show zero explicitly.
   Suggestion input uses `trim()`; empty notes are sent as null.
   Status and ownership are optional enum selections; labels live in `entry-labels.ts`.
 - The editor emits `savedEntry` with the entry returned by the backend. The library
@@ -144,6 +152,12 @@ Achievements: `Entry` and `SaveEntryRequest` expose `achievementsUnlocked` and
 `achievementsTotal`, optional nonnegative integers. Their inputs appear side by
 side in More info; unlocked cannot exceed total when both are provided.
 The card displays unlocked / total.
+
+## Catalog navigation
+
+Game and company detail links pass `CatalogBreadcrumbs.linkState()` through Angular Router.
+The trail appears from the second page and shortens on revisits. Links from outside
+the catalog (including navbar search) start a fresh trail.
 
 ## Game detail page
 

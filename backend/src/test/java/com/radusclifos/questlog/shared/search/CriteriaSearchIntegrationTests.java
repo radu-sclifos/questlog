@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -224,6 +225,42 @@ class CriteriaSearchIntegrationTests {
         assertTrue(suggestions("fantasyy VII").isEmpty());
         assertTrue(suggestions("wicher 4").isEmpty());
         assertTrue(suggestions("knigt knigt").isEmpty());
+    }
+
+    @Test
+    void suggestionsMatchEquivalentNumeralsAfterLiteralResults() {
+        for (String name : List.of("Dark Souls", "Dark Souls II", "Dark Souls III", "Dark Souls 2",
+                "The Witcher 3: Wild Hunt", "GTA 8", "GTA IX", "Ys I", "Ys II", "Ys XXX", "Ys XXXI",
+                "F1 Racing", "Cyberpunk 2077")) {
+            games.save(new Game(name, null));
+        }
+        assertEquals(List.of("Dark Souls 2", "Dark Souls II"), suggestions("dark souls 2"));
+        assertEquals(List.of("Dark Souls III"), suggestions("dark soulls 3"));
+        assertEquals(List.of("The Witcher 3: Wild Hunt"), suggestions("the witcher iii"));
+        assertEquals(List.of("GTA 8"), suggestions("gta viii"));
+        assertEquals(List.of("GTA IX"), suggestions("9 gta"));
+        assertEquals(List.of("Ys I"), suggestions("ys 1"));
+        assertEquals(List.of("Ys XXX"), suggestions("ys 30"));
+        assertTrue(suggestions("ys 31").isEmpty());
+        assertTrue(suggestions("dark souls 1").isEmpty());
+        assertTrue(suggestions("f i racing").isEmpty());
+        assertTrue(suggestions("cyberpunk II").isEmpty());
+        assertEquals(List.of("Cyberpunk 2077"), suggestions("cyberpunk 2"));
+    }
+
+    @Test
+    void libraryMatchesNumeralsInBothDirectionsBeforePagination() {
+        var user = users.save(new User("numerals", "Owner", "hash"));
+        var second = entry(user, "Dark Souls II", null, null);
+        var third = entry(user, "Dark Souls 3", null, null);
+        for (var query : Map.of("dark souls 2", second, "dark souls III", third).entrySet()) {
+            var criteria = new SearchCriteria(List.of(
+                    new FilterCriteria("game.name", FilterOperator.GAME_TITLE_MATCH, query.getKey())),
+                    List.of(), 0, 1);
+            var page = entries.searchWithCriteria(forUser(criteria, user.getId()));
+            assertEquals(1, page.getTotalElements());
+            assertEquals(query.getValue().getId(), page.getContent().getFirst().getId());
+        }
     }
 
     @Test

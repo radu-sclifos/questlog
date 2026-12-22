@@ -7,6 +7,7 @@ import com.radusclifos.questlog.company.service.CompanyService;
 import com.radusclifos.questlog.config.SecurityConfig;
 import com.radusclifos.questlog.entry.service.EntryService;
 import com.radusclifos.questlog.game.controller.GameController;
+import com.radusclifos.questlog.game.repository.PlatformRepository;
 import com.radusclifos.questlog.game.service.GameService;
 import com.radusclifos.questlog.user.controller.CurrentUserController;
 import com.radusclifos.questlog.user.controller.UserController;
@@ -62,6 +63,11 @@ class SecurityTests {
             GameController.class, CompanyController.class,
             UserService.class, com.radusclifos.questlog.entry.controller.EntryController.class})
     static class Config {
+        @Bean
+        PlatformRepository platforms() {
+            return mock(PlatformRepository.class);
+        }
+
         @Bean
         GameService games() {
             return mock(GameService.class);

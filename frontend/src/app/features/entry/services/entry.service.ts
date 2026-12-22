@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Platform } from '../../games/models/platform';
 import { Entry, SaveEntryRequest } from '../models/entry';
 import { EntrySearchCriteria } from '../models/entry-search-criteria';
 import { EntryPage } from '../models/entry-page';
@@ -13,6 +14,10 @@ export class EntryService {
 
   search(criteria: EntrySearchCriteria): Observable<EntryPage> {
     return this.http.post<EntryPage>(`${this.url}/search`, criteria);
+  }
+
+  getLibraryPlatforms(username: string): Observable<Platform[]> {
+    return this.http.get<Platform[]>(`${this.url}/library/platforms`, { params: { username } });
   }
 
   searchLibrary(criteria: EntrySearchCriteria): Observable<LibraryPage> {

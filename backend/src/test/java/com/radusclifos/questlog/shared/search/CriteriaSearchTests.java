@@ -32,6 +32,8 @@ class CriteriaSearchTests {
                 filters(new FilterCriteria("score", FilterOperator.EQUAL, Double.NaN)),
                 filters(new FilterCriteria("score", FilterOperator.EQUAL, null)),
                 filters(new FilterCriteria("score", FilterOperator.IS_NULL, "ignored")),
+                filters(new FilterCriteria("score", FilterOperator.IS_NOT_BLANK, null)),
+                filters(new FilterCriteria("notes", FilterOperator.IS_NOT_BLANK, true)),
                 filters(new FilterCriteria("score", FilterOperator.IN, null, List.of())),
                 filters(new FilterCriteria("game.name", FilterOperator.IN, "not a list")),
                 filters(new FilterCriteria("game.name", null, "test")),

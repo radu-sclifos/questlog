@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Platform } from '../../games/models/platform';
 import { PublicProfile } from '../models/public-profile';
 import { catchError, filter, map, merge, of, startWith, Subject, tap } from 'rxjs';
 import { AuthService } from '../../auth/services/auth.service';
@@ -29,6 +30,10 @@ export class ProfileService {
       map((revision) => avatarUrl(username, revision)),
       startWith(null),
     );
+  }
+
+  preferencePlatforms() {
+    return this.http.get<Platform[]>('/api/me/preferences/platforms');
   }
 
   saveFavorites(gameIds: number[]) {
