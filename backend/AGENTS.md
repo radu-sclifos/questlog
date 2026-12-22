@@ -42,6 +42,9 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
 ## Invariants and contracts to preserve
 
 - The context path is `/api`. Controller and security-chain paths do not include it.
+- Compose checks `GET http://127.0.0.1:8081/actuator/health` inside the backend
+  container, including database connectivity. Keep this management listener
+  loopback-only, separate from the API, with only aggregate health accessible.
 - Authentication uses sessions: form-urlencoded login at `/auth/login`, logout at
   `/auth/logout`, tokens from `/auth/csrf`, and the current user from `/me`. Do not replace with JWT.
 - The security chain protects all APIs by default. Guests can get a CSRF token,
