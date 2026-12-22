@@ -74,6 +74,10 @@ conventions change, without turning them into an activity log.
 - The public library uses `POST /api/entries/library/search` with
   `EntrySearchCriteria(username)`. Use `GAME_TITLE_MATCH` on `game.name` for the
   title input. Filters and sorting run on the backend.
+  The Filters panel uses `platform.id` and `ownership` with `EQUAL` or `IS_NULL`.
+  Has notes uses `IS_NOT_BLANK` on `notes` without a value.
+  Load reference platforms from `GET /api/entries/library/platforms?username=…`
+  on first opening and refresh after CRUD. Clearing filters preserves sorting.
   The page size counts top-level cards. Cards load add-ons on first opening
   with `POST /api/entries/library/{parentId}/add-ons` when the response deferred
   them. Groups that only matched via add-ons open automatically. One add-on's

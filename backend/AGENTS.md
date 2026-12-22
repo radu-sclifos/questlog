@@ -49,7 +49,8 @@ Java root: `src/main/java/com/radusclifos/questlog/`.
   and user suggestions require an enabled account. A protected request from a
   disabled account invalidates its session and returns 401 once CSRF checks pass.
   The flat and grouped library search POSTs and the add-ons read are exempt from
-  CSRF and share the library-search quota. `POST /games/search` requires a token.
+  CSRF and share the library-search quota with the public library platforms GET.
+  `POST /games/search` requires a token.
 - Library search, public profiles, avatars, and CSRF token issuance have separate
   per-IP quotas. Configure them under `questlog.public-read-rate-limit`.
   Leave `QUESTLOG_TRUSTED_PROXY_ADDRESS` unset locally. Keep forwarded header

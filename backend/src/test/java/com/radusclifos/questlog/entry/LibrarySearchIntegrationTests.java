@@ -5,6 +5,7 @@ import com.radusclifos.questlog.game.Game;
 import com.radusclifos.questlog.game.GameRelation;
 import com.radusclifos.questlog.game.GameRelationType;
 import com.radusclifos.questlog.game.GameType;
+import com.radusclifos.questlog.game.Platform;
 import com.radusclifos.questlog.support.PostgresTest;
 import com.radusclifos.questlog.user.User;
 import com.radusclifos.questlog.user.repository.UserRepository;
@@ -22,6 +23,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,6 +86,65 @@ class LibrarySearchIntegrationTests {
         orphan = entry(owner, orphanGame, EntryStatus.COMPLETED, 8);
         foreignParent = entry(visitor, otherGame, EntryStatus.COMPLETED, 10);
         entries.flush();
+    }
+
+    @Test
+    void guestCanFindNotesWithoutMatchingEmptyTextOrUnrelatedGames() throws Exception {
+        parent.setNotes(" \t\n ");
+        expansion.setNotes("");
+        standalone.setNotes("A different game");
+        entries.flush();
+
+        mvc.perform(post("/entries/library/search").contentType("application/json").content("""
+                        {"username":"grouped-owner","filters":[
+                          {"field":"game.name","operator":"GAME_TITLE_MATCH","value":"PowerWash Simulator"},
+                          {"field":"notes","operator":"IS_NOT_BLANK"}]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].entryMatches").value(false))
+                .andExpect(jsonPath("$.items[0].addOnCount").value(1))
+                .andExpect(jsonPath("$.items[0].addOns[0].notes").value("Loved the DeLorean"));
+    }
+
+    @Test
+    void guestCanFilterByReferencePlatformAndOwnershipAcrossGroups() throws Exception {
+        var pc = new Platform("PC");
+        var console = new Platform("Console");
+        var other = new Platform("Other");
+        em.persist(pc);
+        em.persist(console);
+        em.persist(other);
+        parent.setPlatform(pc);
+        dlc.setPlatform(pc);
+        standalone.setPlatform(console);
+        standalone.setOwnership(EntryOwnership.OWN);
+        foreignParent.setPlatform(other);
+        entries.flush();
+
+        mvc.perform(get("/entries/library/platforms").param("username", "grouped-owner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Console"))
+                .andExpect(jsonPath("$[1].id").value(pc.getId()));
+
+        mvc.perform(post("/entries/library/search").contentType("application/json").content("""
+                        {"username":"grouped-owner","filters":[
+                          {"field":"platform.id","operator":"EQUAL","value":%d},
+                          {"field":"ownership","operator":"EQUAL","value":"OWN"}]}
+                        """.formatted(pc.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].entryMatches").value(false))
+                .andExpect(jsonPath("$.items[0].addOns[0].id").value(dlc.getId()));
+
+        mvc.perform(post("/entries/library/search").contentType("application/json").content("""
+                        {"username":"grouped-owner","filters":[
+                          {"field":"platform.id","operator":"IS_NULL"},
+                          {"field":"ownership","operator":"IS_NULL"}]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
     }
 
     @Test

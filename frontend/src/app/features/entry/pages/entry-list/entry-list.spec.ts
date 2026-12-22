@@ -54,7 +54,7 @@ function completePage(page: number, size: number, totalElements: number): Librar
   };
 }
 
-async function openLibrary() {
+async function openLibrary(url = '/list/player') {
   let intersect = () => {};
   vi.stubGlobal('IntersectionObserver', class {
     constructor(callback: IntersectionObserverCallback) {
@@ -73,7 +73,7 @@ async function openLibrary() {
       { provide: ProfileService, useValue: { get: () => of({ displayName: 'Player' }) } },
     ],
   });
-  const harness = await RouterTestingHarness.create('/list/player');
+  const harness = await RouterTestingHarness.create(url);
   const http = TestBed.inject(HttpTestingController);
   const root = harness.routeNativeElement!;
   return {
@@ -88,10 +88,103 @@ async function openLibrary() {
   };
 }
 
-describe('EntryList infinite scroll', () => {
+describe('EntryList', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('loads platforms on demand and combines, removes and clears filters without losing sorting', async () => {
+    const { harness, http, root, requestPage } = await openLibrary();
+    const url = '/api/entries/library/platforms?username=player';
+    const click = (label: string, scope: Element = root) => {
+      [...scope.querySelectorAll('button')].find(button => button.textContent?.trim().startsWith(label))!.click();
+      harness.detectChanges();
+    };
+    const select = (field: string, label: string) => {
+      const trigger = root.querySelector<HTMLButtonElement>(`#${field}`)!;
+      trigger.click();
+      harness.detectChanges();
+      click(label, trigger.parentElement!.querySelector('[popover]')!);
+    };
+    requestPage(0).flush(libraryPage(0, 1, 1));
+    harness.detectChanges();
+    http.expectNone(url);
+    click('Filters');
+    http.expectOne(url).flush([{ id: 42, name: 'PlayStation 5' }]);
+    await harness.fixture.whenStable();
+    http.expectNone('/api/entries/library/search');
+
+    select('sort-by', 'Rating');
+    requestPage(0).flush(libraryPage(0, 1, 1));
+    select('filter-platform', 'PlayStation 5');
+    requestPage(0).flush(libraryPage(0, 1, 1));
+    select('filter-ownership', 'Subscription');
+    const combined = requestPage(0);
+    expect(combined.request.body.filters).toEqual([
+      { field: 'platform.id', operator: 'EQUAL', value: 42 },
+      { field: 'ownership', operator: 'EQUAL', value: 'SUBSCRIPTION' },
+    ]);
+    combined.flush(libraryPage(0, 1, 1));
+    click('Filters');
+    click('PlayStation 5');
+    const remaining = requestPage(0);
+    expect(remaining.request.body.filters).toEqual([combined.request.body.filters[1]]);
+    remaining.flush(libraryPage(0, 1, 1));
+    click('Filters');
+    select('filter-platform', 'Not set');
+    const missing = requestPage(0);
+    expect(missing.request.body.filters[0]).toEqual({ field: 'platform.id', operator: 'IS_NULL' });
+    missing.flush(libraryPage(0, 1, 1));
+    root.querySelector<HTMLInputElement>('input[formControlName="hasNotes"]')!.click();
+    const withNotes = requestPage(0);
+    expect(withNotes.request.body.filters).toEqual([
+      ...missing.request.body.filters,
+      { field: 'notes', operator: 'IS_NOT_BLANK' },
+    ]);
+    withNotes.flush(libraryPage(0, 1, 1));
+    click('Filters');
+    click('Has notes');
+    const withoutNotes = requestPage(0);
+    expect(withoutNotes.request.body.filters).toEqual(missing.request.body.filters);
+    withoutNotes.flush(libraryPage(0, 1, 1));
+    click('Clear filters');
+    const cleared = requestPage(0);
+    expect(cleared.request.body.filters).toEqual([]);
+    expect(cleared.request.body.sorts[0].field).toBe('score');
+    cleared.flush(libraryPage(0, 1, 1));
+    http.verify();
+  });
+
+  it('refreshes platform choices after a save and resets them when switching libraries', async () => {
+    const { harness, http, root, requestPage } = await openLibrary();
+    const page = libraryPage(0, 1, 1);
+    requestPage(0).flush(page);
+    harness.detectChanges();
+    const toggle = root.querySelector<HTMLButtonElement>('app-entry-list-header button.btn')!;
+    toggle.click();
+    harness.detectChanges();
+    const url = '/api/entries/library/platforms?username=';
+    http.expectOne(url + 'player').flush([]);
+    await harness.fixture.whenStable();
+
+    const dialog: EntryEditorDialog = harness.routeDebugElement!
+      .query(By.directive(EntryEditorDialog)).componentInstance;
+    dialog.savedEntry.emit(page.items[0].entry);
+    harness.detectChanges();
+    requestPage(0).flush(page);
+    http.expectOne(url + 'player').flush([{ id: 1, name: 'Console' }]);
+    await harness.fixture.whenStable();
+    expect(root.textContent).toContain('Console');
+
+    await harness.navigateByUrl('/list/other');
+    requestPage(0).flush(page);
+    expect(root.querySelector('#filter-platform')).toBeNull();
+    toggle.click();
+    harness.detectChanges();
+    expect(root.textContent).not.toContain('Console');
+    http.expectOne(url + 'other').flush([]);
+    http.verify();
   });
 
   it('appends a page once and keeps the existing cards expanded', async () => {
@@ -117,6 +210,25 @@ describe('EntryList infinite scroll', () => {
     http.verify();
   });
 
+  it('shows the status from a profile link as a removable filter without opening the panel', async () => {
+    const { harness, http, root, requestPage } = await openLibrary('/list/player?status=PLAYING');
+    const filtered = requestPage(0);
+    expect(filtered.request.body.filters).toEqual([{ field: 'status', operator: 'EQUAL', value: 'PLAYING' }]);
+    filtered.flush(libraryPage(0, 1, 1));
+    harness.detectChanges();
+    expect(root.querySelector('#filter-status')).toBeNull();
+    expect(root.querySelector('app-entry-list-header .btn .badge')?.textContent?.trim()).toBe('1');
+    const badge = root.querySelector<HTMLButtonElement>('app-entry-list-header button.badge')!;
+    expect(badge.textContent).toContain('Playing');
+    badge.click();
+    const cleared = requestPage(0);
+    expect(cleared.request.body.filters).toEqual([]);
+    cleared.flush(libraryPage(0, 1, 1));
+    harness.detectChanges();
+    expect(root.querySelector('app-entry-list-header .badge')).toBeNull();
+    http.verify();
+  });
+
   it('restarts on a filter change and cancels the previous page request', async () => {
     const { harness, http, root, intersect, requestPage } = await openLibrary();
     requestPage(0).flush(libraryPage(0, 2, 1));
@@ -124,6 +236,9 @@ describe('EntryList infinite scroll', () => {
     intersect();
     const pending = requestPage(1);
 
+    root.querySelector<HTMLButtonElement>('app-entry-list-header button.btn')!.click();
+    harness.detectChanges();
+    http.expectOne('/api/entries/library/platforms?username=player').flush([]);
     const search = root.querySelector<HTMLInputElement>('input[formControlName="search"]')!;
     search.value = '  hollow knigt  ';
     search.dispatchEvent(new Event('input'));

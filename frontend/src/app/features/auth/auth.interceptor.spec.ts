@@ -27,6 +27,16 @@ describe('API rate limit feedback', () => {
 
   afterEach(() => http.verify());
 
+  it('keeps guests on the library if the public platform request returns 401', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    const url = '/api/entries/library/platforms';
+    const error = expect(firstValueFrom(client.get(url, { params: { username: 'player' } })))
+      .rejects.toMatchObject({ status: 401 });
+    http.expectOne(url + '?username=player').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await error;
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('shows the remaining wait for public search without redirecting', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
     const error = expect(firstValueFrom(client.post('/api/entries/search', {})))

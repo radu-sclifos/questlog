@@ -59,17 +59,17 @@ final class CriteriaSpecificationBuilder<T> {
             if (operator == null) {
                 throw invalid("Missing filter operator");
             }
-            if (operator == FilterOperator.CONTAINS && type != String.class) {
-                throw invalid("CONTAINS requires a text field");
+            if ((operator == FilterOperator.CONTAINS || operator == FilterOperator.IS_NOT_BLANK) && type != String.class) {
+                throw invalid(operator + " requires a text field");
             }
             if ((operator == FilterOperator.GREATER_THAN || operator == FilterOperator.LESS_THAN)
                     && !(Number.class.isAssignableFrom(type) || Temporal.class.isAssignableFrom(type) || java.util.Date.class.isAssignableFrom(type))) {
                 throw invalid("Comparison requires a numeric or date field");
             }
 
-            if (operator == FilterOperator.IS_NULL) {
+            if (operator == FilterOperator.IS_NULL || operator == FilterOperator.IS_NOT_BLANK) {
                 if (filter.getValue() != null) {
-                    throw invalid("IS_NULL takes no value");
+                    throw invalid(operator + " takes no value");
                 }
                 value = null;
             } else if (operator == FilterOperator.GAME_TITLE_MATCH) {
@@ -298,6 +298,7 @@ final class CriteriaSpecificationBuilder<T> {
         return switch (filter.operator()) {
             case EQUAL -> cb.equal(expression, filter.value());
             case IS_NULL -> cb.isNull(expression);
+            case IS_NOT_BLANK -> cb.isTrue(cb.function("regexp_like", Boolean.class, path, cb.literal("[^[:space:]]")));
             case IN -> expression.in((Collection<?>) filter.value());
             case GAME_TITLE_MATCH -> cb.isNotNull(cb.function("game_title_rank", Integer.class,
                     path, cb.literal((String) filter.value())));

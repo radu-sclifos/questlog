@@ -75,6 +75,14 @@ already loaded graph must also maintain its in-memory consistency.
 
 ## Library grouping
 
+`GET /api/entries/library/platforms?username=…` returns the distinct reference
+platforms used by that library, including add-ons, ordered by name and ID.
+It shares the public library search quota. Filter by `platform.id` (internal
+ID) and `ownership` (enum name) using `EQUAL`, or use `IS_NULL` without a
+value for entries missing either field. Use `IS_NOT_BLANK` on `notes` without
+a value to exclude null, empty and whitespace-only notes. All criteria apply
+to the same entry.
+
 `POST /api/entries/library/search` accepts the same criteria as the flat
 `POST /api/entries/search`. Each item carries the top-level `entry`, an
 `entryMatches` flag, the matching `addOnCount`, and the matching `addOns`.

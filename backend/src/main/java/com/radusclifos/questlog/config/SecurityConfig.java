@@ -47,6 +47,7 @@ public class SecurityConfig {
         var paths = PathPatternRequestMatcher.withDefaults();
         var publicEntrySearch = new OrRequestMatcher(
                 paths.matcher(HttpMethod.POST, "/entries/search"),
+                paths.matcher(HttpMethod.GET, "/entries/library/platforms"),
                 paths.matcher(HttpMethod.POST, "/entries/library/search"),
                 paths.matcher(HttpMethod.POST, "/entries/library/{parentId}/add-ons"));
         var logout = paths.matcher(HttpMethod.POST, "/auth/logout");
