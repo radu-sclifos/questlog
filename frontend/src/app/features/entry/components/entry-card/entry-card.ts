@@ -32,7 +32,9 @@ export class EntryCard {
 
   protected readonly ownershipLabels = ENTRY_OWNERSHIP_LABELS;
   protected readonly noteParts = computed(() => {
-    const notes = this.entry().notes || '-';
+    const notes = this.entry().notes;
+    if (!notes?.trim()) return null;
+
     const parts: { style: 'plain' | 'bold' | 'italic' | 'strike'; text: string }[] = [];
     let offset = 0;
     for (const match of notes.matchAll(noteFormatting)) {

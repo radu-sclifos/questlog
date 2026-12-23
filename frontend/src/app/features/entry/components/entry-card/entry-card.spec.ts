@@ -33,6 +33,15 @@ describe('EntryCard', () => {
     expect(root.textContent).toContain('€0.00');
   });
 
+  it.each([null, '', '  \n '])('omits the notes section for %j', async (notes) => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EntryCard);
+    fixture.componentRef.setInput('entry', { ...entry, notes });
+    fixture.componentRef.setInput('expanded', true);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('section')).toBeNull();
+  });
+
   it('renders only inline emphasis and keeps unsupported syntax and HTML as text', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(EntryCard);
