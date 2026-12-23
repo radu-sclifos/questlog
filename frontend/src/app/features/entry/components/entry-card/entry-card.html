@@ -75,7 +75,7 @@
   </div>
 
   <div [id]="'entry-details-' + entry().id" [hidden]="!expanded()">
-    <div class="border-t border-base-content/10 p-5 pb-1 sm:p-6 sm:pb-1">
+    <div class="border-t border-base-content/10 px-5 pt-5 pb-[15px] sm:px-6 sm:pt-6">
       <dl class="entry-card__details">
         <div>
           <dt class="text-xs text-base-content/50">Reference platform</dt>
@@ -109,22 +109,40 @@
         }
       </dl>
 
-      <section class="mt-6 rounded-xl border border-base-content/10 bg-base-200 p-4">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-base-content/60">Notes</h3>
-        <p class="mt-2 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-base-content/90">
-          @for (part of noteParts(); track $index) {
-            @switch (part.style) {
-              @case ('bold') { <strong>{{ part.text }}</strong> }
-              @case ('italic') { <em>{{ part.text }}</em> }
-              @case ('strike') { <s>{{ part.text }}</s> }
-              @default { <ng-container>{{ part.text }}</ng-container> }
+      @if (noteParts(); as parts) {
+        <section class="mt-6">
+          <h3 class="flex items-center gap-1.5 text-sm font-medium text-base-content/75">
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2Z" />
+              <path d="M15 21v-4a2 2 0 0 1 2-2h4M8 8h8M8 12h5" />
+            </svg>
+            Notes
+          </h3>
+          <p
+            class="mt-2 rounded-xl border border-base-content/10 bg-base-200 px-4 py-3 whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-base-content/90"
+          >
+            @for (part of parts; track $index) {
+              @switch (part.style) {
+                @case ('bold') { <strong>{{ part.text }}</strong> }
+                @case ('italic') { <em>{{ part.text }}</em> }
+                @case ('strike') { <s>{{ part.text }}</s> }
+                @default { <ng-container>{{ part.text }}</ng-container> }
+              }
             }
-          }
-        </p>
-      </section>
+          </p>
+        </section>
+      }
 
       @if (canEdit()) {
-        <div class="mb-4 mt-4 flex flex-wrap gap-2">
+        <div class="mt-6 flex flex-wrap gap-2">
           <button
             type="button"
             class="btn btn-sm btn-outline btn-primary"
